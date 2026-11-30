@@ -29,6 +29,10 @@ To determine whether a structured, evidence-aware prompt system improves the qua
 
 ## Quick start
 
+The [revised pilot review](research-pack/12_REVISED_PILOT_REVIEW.md) reports collection results and examples for independent scoring. The [held-out analysis plan](research-pack/13_HELD_OUT_ANALYSIS_PLAN.md) defines the paired comparison and gives the commands for analyzing the revised pilot.
+
+The [formative pilot protocol](research-pack/11_PILOT_PROTOCOL.md) includes the three-condition local collection command, revised case packets and case-specific rating guidance. The [literature matrix](research-pack/09_PROMPT_01_LITERATURE_LANDSCAPE.md) and [discovery synthesis](research-pack/10_REMAINING_DISCOVERY_PROMPTS.md) document the rationale for comparing structured and evidence-only prompts.
+
 Follow [START_HERE.md](START_HERE.md) for the six-phase research workflow adapted from the reference project, including the pilot, protocol freeze, matched model runs, blind annotation and validation.
 
 Run the complete workflow on fictional data with Python 3.10 or later. The command uses only the standard library.

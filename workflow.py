@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+from secrets import SystemRandom
 from pathlib import Path
 
 
@@ -38,7 +39,7 @@ def write(directory, name, content):
     (directory / name).write_text(content + "\n", encoding="utf-8")
 
 
-def prepare(directory, case, demo=False):
+def prepare(directory, case, demo=False, evidence_only=False):
     if not case.strip():
         raise ValueError("The case file is empty.")
     directory.mkdir(parents=True, exist_ok=False)
@@ -53,6 +54,11 @@ def prepare(directory, case, demo=False):
     playbook = (ROOT / "research-pack/02_PROMPT_ENGINEERING_PLAYBOOK.md").read_text(encoding="utf-8")
     master = playbook.split("## 4. Reusable master prompt", 1)[1].split("```text", 1)[1].split("```", 1)[0]
     prompt = {
+        "evidence-only": (
+            "Analyze this startup decision and recommend what to do. Use only the supplied "
+            "case evidence for factual claims. Cite the relevant packet IDs and state when "
+            "information is missing or contradictory."
+        ),
         "baseline": "Analyze this startup decision and recommend what to do.",
         "structured": (
             "Analyze this startup decision in one response. State decision, constraints and "
@@ -64,13 +70,11 @@ def prepare(directory, case, demo=False):
         ),
     }
     write(directory, "03-master-template.txt", master.strip())
-    ids = ("A", "B")
+    conditions = (*CONDITIONS, "evidence-only") if evidence_only else CONDITIONS
+    ids = list("ABC"[:len(conditions)])
     if not demo:
-        from secrets import randbelow
-
-        if randbelow(2):
-            ids = ids[::-1]
-    mapping = dict(zip(ids, CONDITIONS))
+        SystemRandom().shuffle(ids)
+    mapping = dict(zip(ids, conditions))
     hashes = {}
     for output_id, condition in mapping.items():
         filename = f"03-{condition}.txt"
@@ -111,18 +115,20 @@ def report(directory):
             if any(score not in range(1, 6) for score in scores) or severe not in (0, 1):
                 raise ValueError("Use dimension scores 1–5 and severe_failure 0 or 1.")
             rows[output_id][rater] = (scores, severe)
-    first, second = rows.values()
-    if len(first) < 2 or first.keys() != second.keys():
-        raise ValueError("At least two raters must each score both outputs.")
+    first = next(iter(rows.values()))
+    if len(first) < 2 or any(first.keys() != scores.keys() for scores in rows.values()):
+        raise ValueError("At least two raters must each score every output.")
+    conditions = [c for c in ("baseline", "evidence-only", "structured") if c in mapping.values()]
     lines = ["# Deliver — evaluation summary", "",
              "Synthetic demonstration scores." if manifest["demo"] else "Single-case descriptive comparison.", "",
-             "| Dimension | Baseline | Structured |", "|---|---:|---:|"]
+             "| Dimension | " + " | ".join(c.capitalize() for c in conditions) + " |",
+             "|---" + "|---:" * len(conditions) + "|"]
     by_condition = {condition: list(rows[key].values()) for key, condition in mapping.items()}
     for i, name in enumerate(DIMENSIONS):
-        means = [sum(scores[i] for scores, _ in by_condition[c]) / len(first) for c in CONDITIONS]
-        lines.append(f"| {name.replace('_', ' ')} | {means[0]:.2f} | {means[1]:.2f} |")
-    flags = [sum(flag for _, flag in by_condition[c]) for c in CONDITIONS]
-    lines.append(f"| Severe-failure flags | {flags[0]} | {flags[1]} |")
+        means = [sum(scores[i] for scores, _ in by_condition[c]) / len(first) for c in conditions]
+        lines.append(f"| {name.replace('_', ' ')} | " + " | ".join(f"{m:.2f}" for m in means) + " |")
+    flags = [sum(flag for _, flag in by_condition[c]) for c in conditions]
+    lines.append("| Severe-failure flags | " + " | ".join(map(str, flags)) + " |")
     lines.extend(["", "Action: investigate flagged failures before any further pilot use."
                   if any(flags) else "Action: review rater notes and decide whether to run another case."])
     write(directory, "04-report.md", "\n".join(lines))
@@ -137,12 +143,13 @@ def main():
         command.add_argument("run_dir", type=Path)
         if name == "prepare":
             command.add_argument("--case", type=Path, required=True)
+            command.add_argument("--evidence-only", action="store_true", help="Include the evidence-only comparator.")
     args = parser.parse_args()
     try:
         if args.command == "demo":
             prepare(args.run_dir, DEMO, demo=True)
         elif args.command == "prepare":
-            prepare(args.run_dir, args.case.read_text(encoding="utf-8"))
+            prepare(args.run_dir, args.case.read_text(encoding="utf-8"), evidence_only=args.evidence_only)
             print(args.run_dir)
             return
         print(report(args.run_dir))
