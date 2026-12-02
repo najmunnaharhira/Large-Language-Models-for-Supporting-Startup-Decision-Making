@@ -27,6 +27,10 @@ The held-out study asks whether a structured prompt improves evidence fidelity o
 | [06_DATA_MANAGEMENT_AND_REPRODUCIBILITY.md](research-pack/06_DATA_MANAGEMENT_AND_REPRODUCIBILITY.md) | Data schema, versioning, security, reproducibility, and reporting checklist |
 | [07_REFERENCES.md](research-pack/07_REFERENCES.md) | Starting bibliography and primary methodological sources |
 
+## Current progress
+
+The [2 December development update](research-pack/results/2026-12-02-development-update.md) summarizes the eligibility checks and the status of independent human review.
+
 ## Quick start
 
 The [revised pilot review](research-pack/12_REVISED_PILOT_REVIEW.md) reports collection results and examples for independent scoring. The [held-out analysis plan](research-pack/13_HELD_OUT_ANALYSIS_PLAN.md) defines the paired comparison and gives the commands for analyzing the revised pilot.
