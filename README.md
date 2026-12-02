@@ -13,7 +13,7 @@ The pack is designed for a thesis, dissertation, research project, or controlled
 
 ## Research aim
 
-To determine whether a structured, evidence-aware prompt system improves the quality, consistency, usefulness, and safety of LLM-supported startup decisions compared with an unstructured baseline prompt.
+The held-out study asks whether a structured prompt improves evidence fidelity over a concise evidence-only instruction on the same startup decision. A secondary question asks whether the model changes its advice appropriately when two records about the same observations disagree. The plain prompt is a secondary comparator. The study measures model advice on synthetic cases. Founder choices and business outcomes require separate evidence. See the [held-out analysis plan](research-pack/13_HELD_OUT_ANALYSIS_PLAN.md).
 
 ## Contents
 

@@ -1,0 +1,117 @@
+"""Estimate the registered held-out evidence-fidelity contrast by model snapshot."""
+
+import argparse
+import csv
+import json
+import math
+import random
+from collections import Counter, defaultdict
+from pathlib import Path
+from statistics import mean
+
+ARMS = {"baseline", "structured", "evidence-only"}
+KEY = ("model_snapshot", "base_case", "packet_id", "repeat", "condition")
+
+
+def read_index(path, fields):
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        if set(KEY + fields) - set(reader.fieldnames or ()):
+            raise ValueError(f"Missing required columns in {path}")
+        index = {}
+        for row in reader:
+            key = tuple(row[k].strip() for k in KEY)
+            if not all(key) or key in index or key[-1] not in ARMS:
+                raise ValueError(f"Invalid or duplicated key {key} in {path}")
+            index[key] = row
+        if not index:
+            raise ValueError(f"Empty table in {path}")
+        return index
+
+
+def interval(values, seed):
+    if len(values) < 2:
+        return None
+    rng = random.Random(seed)
+    draws = sorted(mean(rng.choices(values, k=len(values))) for _ in range(10000))
+    def percentile(p):
+        position = p * (len(draws) - 1)
+        left = int(position)
+        return draws[left] + (position - left) * (draws[math.ceil(position)] - draws[left])
+    return [percentile(.025), percentile(.975)]
+
+
+def analyze(plan, outcomes, seed):
+    planned = read_index(plan, ("variant",))
+    observed = read_index(outcomes, ("status", "R1", "R2"))
+    if planned.keys() != observed.keys():
+        raise ValueError("Supply one outcome row for every planned arm, including missing outputs.")
+    groups = defaultdict(dict)
+    counts = defaultdict(Counter)
+    for key, row in observed.items():
+        model, case, packet, repeat, arm = key
+        if "pending_freeze" in (model, repeat):
+            raise ValueError("Specify the frozen model snapshot and repeat.")
+        status = row["status"].strip()
+        if status not in {"completed", "missing_output"}:
+            raise ValueError(f"Unknown outcome status for {key}")
+        scores = [row[r].strip() for r in ("R1", "R2")]
+        if any(s not in {"", "1", "2", "3", "4", "5"} for s in scores):
+            raise ValueError(f"Invalid rating for {key}")
+        if status == "missing_output" and any(scores):
+            raise ValueError(f"Missing output has ratings for {key}")
+        known = [int(s) for s in scores if s]
+        missing = 2 - len(known)
+        counts[model][f"{arm}/{status}"] += 1
+        if status == "completed":
+            counts[model][f"{arm}/missing_ratings"] += missing
+        groups[key[:-1]][arm] = (mean(known) if not missing else None,
+                                  (sum(known) + missing) / 2,
+                                  (sum(known) + 5 * missing) / 2)
+
+    packets = defaultdict(list)
+    for (model, case, packet, repeat), arms in sorted(groups.items()):
+        if set(arms) != ARMS:
+            raise ValueError(f"Incomplete registered arm set for {model}/{case}/{packet}/{repeat}")
+        s, e = arms["structured"], arms["evidence-only"]
+        diff = s[0] - e[0] if s[0] is not None and e[0] is not None else None
+        packets[model, case, packet].append((diff, s[1] - e[2], s[2] - e[1]))
+
+    families = defaultdict(list)
+    for (model, case, packet), rows in packets.items():
+        complete = [r[0] for r in rows if r[0] is not None]
+        families[model, case].append((mean(complete) if complete else None,
+                                      mean(r[1] for r in rows), mean(r[2] for r in rows)))
+        counts[model]["planned_repeat_pairs"] += len(rows)
+        counts[model]["complete_repeat_pairs"] += len(complete)
+        counts[model]["planned_packets"] += 1
+        counts[model]["packets_with_pairs"] += bool(complete)
+
+    results = {}
+    for model in sorted(counts):
+        estimates, lower, upper = {}, [], []
+        for (snapshot, case), rows in families.items():
+            if snapshot != model:
+                continue
+            if all(r[0] is not None for r in rows):
+                estimates[case] = mean(r[0] for r in rows)
+            lower.append(mean(r[1] for r in rows))
+            upper.append(mean(r[2] for r in rows))
+        values = list(estimates.values())
+        results[model] = dict(counts=dict(counts[model]), planned_families=len(lower),
+                              family_differences=estimates, mean_difference=mean(values) if values else None,
+                              bootstrap_95=interval(values, seed), seed=seed, bootstrap_draws=10000,
+                              missing_score_bounds=[mean(lower), mean(upper)])
+    return results
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("plan", type=Path)
+    parser.add_argument("outcomes", type=Path)
+    parser.add_argument("--seed", type=int, default=42)
+    args = parser.parse_args()
+    try:
+        print(json.dumps(analyze(args.plan, args.outcomes, args.seed), indent=2))
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"{error}\n")
