@@ -9,6 +9,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import mean
 
+from analyze_pilot import weighted_kappa
+
 ARMS = {"baseline", "structured", "evidence-only"}
 KEY = ("model_snapshot", "base_case", "packet_id", "repeat", "condition")
 
@@ -19,7 +21,9 @@ def read_index(path, fields):
         if set(KEY + fields) - set(reader.fieldnames or ()):
             raise ValueError(f"Missing required columns in {path}")
         index = {}
-        for row in reader:
+        for line, row in enumerate(reader, 2):
+            if None in row or any(row[field] is None for field in KEY + fields):
+                raise ValueError(f"Malformed row at {path}:{line}")
             key = tuple(row[k].strip() for k in KEY)
             if not all(key) or key in index or key[-1] not in ARMS:
                 raise ValueError(f"Invalid or duplicated key {key} in {path}")
@@ -41,17 +45,56 @@ def interval(values, seed):
     return [percentile(.025), percentile(.975)]
 
 
+def paired_difference(left, right):
+    return left - right if left is not None and right is not None else None
+
+
+def descriptive_summary(packets, contrasts):
+    # Each packet contributes its mean repeat difference to its base case.
+    families = defaultdict(list)
+    by_family_and_variant = defaultdict(list)
+    for (case, variant, _), values in packets.items():
+        for contrast in contrasts:
+            complete = [row[contrast] for row in values if row[contrast] is not None]
+            packet_mean = mean(complete) if complete else None
+            families[contrast, case].append(packet_mean)
+            by_family_and_variant[contrast, case, variant].append(packet_mean)
+
+    variants = defaultdict(list)
+    for (contrast, _, variant), values in by_family_and_variant.items():
+        if all(value is not None for value in values):
+            variants[contrast, variant].append(mean(values))
+    result = {}
+    for contrast in contrasts:
+        estimates = {case: mean(values) for (arm, case), values in families.items()
+                     if arm == contrast and all(value is not None for value in values)}
+        result[contrast] = {
+            "complete_families": len(estimates),
+            "mean_difference": mean(estimates.values()) if estimates else None,
+            "by_variant": {
+                variant: {"complete_families": len(values), "mean_difference": mean(values)}
+                for (arm, variant), values in sorted(variants.items()) if arm == contrast
+            },
+        }
+    return result
+
+
 def analyze(plan, outcomes, seed):
     planned = read_index(plan, ("variant",))
     observed = read_index(outcomes, ("status", "R1", "R2"))
     if planned.keys() != observed.keys():
         raise ValueError("Supply one outcome row for every planned arm, including missing outputs.")
     groups = defaultdict(dict)
+    packet_variants = {}
     counts = defaultdict(Counter)
+    rating_pairs = defaultdict(list)
     for key, row in observed.items():
         model, case, packet, repeat, arm = key
         if "pending_freeze" in (model, repeat):
             raise ValueError("Specify the frozen model snapshot and repeat.")
+        variant = planned[key]["variant"].strip()
+        if not variant or packet_variants.setdefault((model, case, packet), variant) != variant:
+            raise ValueError(f"Missing or inconsistent packet variant for {key}")
         status = row["status"].strip()
         if status not in {"completed", "missing_output"}:
             raise ValueError(f"Unknown outcome status for {key}")
@@ -62,6 +105,8 @@ def analyze(plan, outcomes, seed):
             raise ValueError(f"Missing output has ratings for {key}")
         known = [int(s) for s in scores if s]
         missing = 2 - len(known)
+        if not missing:
+            rating_pairs[model].append(tuple(known))
         counts[model][f"{arm}/{status}"] += 1
         if status == "completed":
             counts[model][f"{arm}/missing_ratings"] += missing
@@ -70,12 +115,19 @@ def analyze(plan, outcomes, seed):
                                   (sum(known) + 5 * missing) / 2)
 
     packets = defaultdict(list)
+    descriptive = defaultdict(lambda: defaultdict(list))
+    contrasts = ("structured_minus_evidence_only", "structured_minus_baseline", "evidence_only_minus_baseline")
     for (model, case, packet, repeat), arms in sorted(groups.items()):
         if set(arms) != ARMS:
             raise ValueError(f"Incomplete registered arm set for {model}/{case}/{packet}/{repeat}")
         s, e = arms["structured"], arms["evidence-only"]
-        diff = s[0] - e[0] if s[0] is not None and e[0] is not None else None
+        baseline = arms["baseline"][0]
+        diff = paired_difference(s[0], e[0])
         packets[model, case, packet].append((diff, s[1] - e[2], s[2] - e[1]))
+        variant = packet_variants[model, case, packet]
+        descriptive[model][case, variant, packet].append(dict(zip(contrasts, (
+            diff, paired_difference(s[0], baseline), paired_difference(e[0], baseline),
+        ))))
 
     families = defaultdict(list)
     for (model, case, packet), rows in packets.items():
@@ -98,7 +150,21 @@ def analyze(plan, outcomes, seed):
             lower.append(mean(r[1] for r in rows))
             upper.append(mean(r[2] for r in rows))
         values = list(estimates.values())
-        results[model] = dict(counts=dict(counts[model]), planned_families=len(lower),
+        pairs = rating_pairs[model]
+        rating_counts = Counter(pairs)
+        exact = sum(a == b for a, b in pairs)
+        agreement = {
+            "double_rated_outputs": len(pairs),
+            "exact_matches": exact,
+            "exact_agreement": exact / len(pairs) if pairs else None,
+            "linear_weighted_kappa": weighted_kappa(pairs) if pairs else None,
+            "score_labels": list(range(1, 6)),
+            "contingency_R1_rows_R2_columns": [
+                [rating_counts[a, b] for b in range(1, 6)] for a in range(1, 6)
+            ],
+        }
+        results[model] = dict(agreement=agreement, descriptive_contrasts=descriptive_summary(descriptive[model], contrasts),
+                              counts=dict(counts[model]), planned_families=len(lower),
                               family_differences=estimates, mean_difference=mean(values) if values else None,
                               bootstrap_95=interval(values, seed), seed=seed, bootstrap_draws=10000,
                               missing_score_bounds=[mean(lower), mean(upper)])

@@ -17,12 +17,14 @@ The definition phase produces a draft protocol. The freeze happens after the dev
 
 ## Benchmark protocol
 
-- **Research question.** Does a structured prompt improve evidence fidelity and decision-support quality relative to a plain prompt on identical startup cases?
-- **Comparison.** Use the baseline and fixed single-turn structured prompts from the runner. Match case, model snapshot, tools, decoding settings and token budget. Record model, run date, condition, repeat, raw output and any failure. Keep pilot and held-out cases disjoint.
+- **Research question.** Does a structured prompt improve evidence fidelity relative to a concise evidence-only prompt on identical startup cases? The plain baseline provides secondary comparisons.
+- **Comparison.** Use the plain baseline, evidence-only, and fixed single-turn structured prompts from the runner. Match case, model snapshot, tools, decoding settings and token budget. Record model, run date, condition, repeat, raw output and any failure. Keep pilot and held-out cases disjoint.
 - **Reference material.** For each case, an expert checks packet provenance, feasible options, constraints, verifiable facts and deliberately unresolved questions. Evaluate factual claims against the packet. Experts can credit multiple defensible strategic recommendations.
 - **Outcomes.** Use the 1–5 evidence-fidelity item as the proposed primary endpoint for the benchmark. Report the other rubric dimensions, unsupported and contradicted claims, severe failures, useful next actions, and appropriate versus unnecessary deferral as secondary outcomes. The founder study in the full plan measures a separate human outcome.
 - **Annotation.** Two raters score independently using the case packet and rubric. Record the initial judgments and weighted agreement before adjudication. Keep rater notes linked to output and evidence IDs. Report when output formatting makes the intervention recognizable.
-- **Analysis.** Average repeats within each case and model, compute matched structured-minus-baseline differences, and report model-specific estimates and case-clustered intervals. Keep the case as the resampling unit. Summarize technical failures separately with denominators.
+- **Analysis.** Average repeats within each case and model, compute matched structured-minus-evidence-only differences, and report model-specific estimates and case-clustered intervals. Keep the case as the resampling unit. Summarize technical failures separately with denominators.
+
+For the registered comparison, follow the [held-out execution guide](research-pack/held-out-draft/EXECUTION.md) and [analysis plan](research-pack/13_HELD_OUT_ANALYSIS_PLAN.md).
 
 ## Execute the first pass
 

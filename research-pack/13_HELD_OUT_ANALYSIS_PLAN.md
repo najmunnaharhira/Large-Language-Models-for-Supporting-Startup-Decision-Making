@@ -2,7 +2,7 @@
 
 **Draft, 30 November 2026.** The revised pilot contains three synthetic case families. All versions of those families are reserved for development. The held-out benchmark requires distinct cases and a prospective protocol freeze.
 
-The [Stage 1 case bank and run list](held-out-draft/README.md) contain draft packets reserved for the held-out benchmark.
+The [Stage 1 case bank and run list](held-out-draft/README.md) contain draft packets reserved for the held-out benchmark. The [execution guide](held-out-draft/EXECUTION.md) covers request preparation, masking and joining independent returns.
 
 ## Primary question
 
@@ -47,4 +47,4 @@ For each paired family, repeat, model and arm, score one joint success per rater
 
 Run `python analyze_held_out.py frozen-run-list.csv outcomes.csv --seed 42` after collection and independent rating. Use the expanded run list with final model snapshots and repeats. The outcome file includes every planned row, keyed by `model_snapshot,base_case,packet_id,repeat,condition`, plus `status,R1,R2`. After independent scoring, the coordinator joins the two masked returns using the private assignment manifest. Enter initial integer evidence scores from 1 to 5. Use an empty field for a missing rating. Use `completed` for a returned output including a refusal, and `missing_output` with two empty scores for an absent output. Retain the attempt logs for the failure and retry audit.
 
-The primary estimate includes a family when each planned packet has at least one complete repeat pair. The JSON lists the included family differences and counts at the repeat, packet and family levels. Its percentile interval resamples those family differences within model. Missing-score bounds use every planned row and preserve each observed rater score, including the single score when the other rater is missing. Bounds describe the range permitted by missing observations. Sampling uncertainty is reported separately. The command covers the primary contrast. The paired-action judgments above require separate coding.
+The primary estimate includes a family when each planned packet has at least one complete repeat pair. The JSON lists the included family differences and counts at the repeat, packet and family levels. Initial agreement includes the number of double-rated outputs, the exact agreement proportion, linear-weighted Cohen’s kappa and the 5-by-5 contingency table by model snapshot. Its percentile interval resamples those family differences within model. Missing-score bounds use every planned row and preserve each observed rater score, including the single score when the other rater is missing. Bounds describe the range permitted by missing observations. Sampling uncertainty is reported separately. Descriptive estimates include both baseline comparisons and variant-level results for all three contrasts. The paired-action judgments above require separate coding.

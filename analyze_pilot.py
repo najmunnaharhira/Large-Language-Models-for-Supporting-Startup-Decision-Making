@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+from collections import Counter
 from pathlib import Path
 from statistics import mean, stdev
 
@@ -29,7 +30,11 @@ def read_scores(packet, case, rater, labels):
 def weighted_kappa(pairs):
     # Linear disagreement weights. The common factor of 1/4 cancels.
     observed = mean(abs(a - b) for a, b in pairs)
-    expected = mean(abs(a - b) for a, _ in pairs for _, b in pairs)
+    left_counts = Counter(a for a, _ in pairs)
+    right_counts = Counter(b for _, b in pairs)
+    expected = sum(abs(a - b) * left_count * right_count
+                   for a, left_count in left_counts.items()
+                   for b, right_count in right_counts.items()) / len(pairs)**2
     return 1 - observed / expected if expected else None
 
 
