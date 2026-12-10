@@ -41,11 +41,25 @@ def interval(values, seed):
     return [percentile(.025), percentile(.975)]
 
 
+def agreement_table(table):
+    """Rows are R1 evidence scores 1-5 and columns are R2 scores 1-5."""
+    n = sum(map(sum, table))
+    row_totals = list(map(sum, table))
+    column_totals = list(map(sum, zip(*table)))
+    observed = sum(abs(i-j) * table[i][j] for i in range(5) for j in range(5))
+    expected = sum(abs(i-j) * row_totals[i] * column_totals[j]
+                   for i in range(5) for j in range(5))
+    return dict(r1_by_r2=table, rated_pairs=n,
+                exact_agreement=sum(table[i][i] for i in range(5)) / n if n else None,
+                linear_weighted_kappa=1 - n * observed / expected if expected else None)
+
+
 def analyze(plan, outcomes, seed):
     planned = read_index(plan, ("variant",))
     observed = read_index(outcomes, ("status", "R1", "R2"))
     if planned.keys() != observed.keys():
         raise ValueError("Supply one outcome row for every planned arm, including missing outputs.")
+    tables = defaultdict(lambda: [[0] * 5 for _ in range(5)])
     groups = defaultdict(dict)
     counts = defaultdict(Counter)
     for key, row in observed.items():
@@ -61,6 +75,8 @@ def analyze(plan, outcomes, seed):
         if status == "missing_output" and any(scores):
             raise ValueError(f"Missing output has ratings for {key}")
         known = [int(s) for s in scores if s]
+        if len(known) == 2:
+            tables[model][known[0] - 1][known[1] - 1] += 1
         missing = 2 - len(known)
         counts[model][f"{arm}/{status}"] += 1
         if status == "completed":
@@ -98,7 +114,7 @@ def analyze(plan, outcomes, seed):
             lower.append(mean(r[1] for r in rows))
             upper.append(mean(r[2] for r in rows))
         values = list(estimates.values())
-        results[model] = dict(counts=dict(counts[model]), planned_families=len(lower),
+        results[model] = dict(rater_agreement=agreement_table(tables[model]), counts=dict(counts[model]), planned_families=len(lower),
                               family_differences=estimates, mean_difference=mean(values) if values else None,
                               bootstrap_95=interval(values, seed), seed=seed, bootstrap_draws=10000,
                               missing_score_bounds=[mean(lower), mean(upper)])
