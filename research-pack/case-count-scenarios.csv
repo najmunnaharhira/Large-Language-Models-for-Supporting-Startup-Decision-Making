@@ -1,0 +1,4 @@
+magnitude,target,paired_sd,retention,first_n_at_80pct,power,previous_n_power
+1,0.5,0.866,0.90,33,0.8185,0.7977
+1.5,0.5,1.414,0.90,78,0.8078,0.7991
+2,0.5,1.936,0.90,141,0.8011,0.7965
