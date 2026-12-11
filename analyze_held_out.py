@@ -9,6 +9,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import mean
 
+from analyze_pilot import weighted_kappa
+
 ARMS = {"baseline", "structured", "evidence-only"}
 KEY = ("model_snapshot", "base_case", "packet_id", "repeat", "condition")
 
@@ -19,7 +21,9 @@ def read_index(path, fields):
         if set(KEY + fields) - set(reader.fieldnames or ()):
             raise ValueError(f"Missing required columns in {path}")
         index = {}
-        for row in reader:
+        for line, row in enumerate(reader, 2):
+            if None in row or any(row[field] is None for field in KEY + fields):
+                raise ValueError(f"Malformed row at {path}:{line}")
             key = tuple(row[k].strip() for k in KEY)
             if not all(key) or key in index or key[-1] not in ARMS:
                 raise ValueError(f"Invalid or duplicated key {key} in {path}")
@@ -61,11 +65,16 @@ def analyze(plan, outcomes, seed):
         raise ValueError("Supply one outcome row for every planned arm, including missing outputs.")
     tables = defaultdict(lambda: [[0] * 5 for _ in range(5)])
     groups = defaultdict(dict)
+    packet_variants = {}
     counts = defaultdict(Counter)
+    rating_pairs = defaultdict(list)
     for key, row in observed.items():
         model, case, packet, repeat, arm = key
         if "pending_freeze" in (model, repeat):
             raise ValueError("Specify the frozen model snapshot and repeat.")
+        variant = planned[key]["variant"].strip()
+        if not variant or packet_variants.setdefault((model, case, packet), variant) != variant:
+            raise ValueError(f"Missing or inconsistent packet variant for {key}")
         status = row["status"].strip()
         if status not in {"completed", "missing_output"}:
             raise ValueError(f"Unknown outcome status for {key}")
@@ -78,6 +87,8 @@ def analyze(plan, outcomes, seed):
         if len(known) == 2:
             tables[model][known[0] - 1][known[1] - 1] += 1
         missing = 2 - len(known)
+        if not missing:
+            rating_pairs[model].append(tuple(known))
         counts[model][f"{arm}/{status}"] += 1
         if status == "completed":
             counts[model][f"{arm}/missing_ratings"] += missing
@@ -86,12 +97,19 @@ def analyze(plan, outcomes, seed):
                                   (sum(known) + 5 * missing) / 2)
 
     packets = defaultdict(list)
+    descriptive = defaultdict(lambda: defaultdict(list))
+    contrasts = ("structured_minus_evidence_only", "structured_minus_baseline", "evidence_only_minus_baseline")
     for (model, case, packet, repeat), arms in sorted(groups.items()):
         if set(arms) != ARMS:
             raise ValueError(f"Incomplete registered arm set for {model}/{case}/{packet}/{repeat}")
         s, e = arms["structured"], arms["evidence-only"]
-        diff = s[0] - e[0] if s[0] is not None and e[0] is not None else None
+        baseline = arms["baseline"][0]
+        diff = paired_difference(s[0], e[0])
         packets[model, case, packet].append((diff, s[1] - e[2], s[2] - e[1]))
+        variant = packet_variants[model, case, packet]
+        descriptive[model][case, variant, packet].append(dict(zip(contrasts, (
+            diff, paired_difference(s[0], baseline), paired_difference(e[0], baseline),
+        ))))
 
     families = defaultdict(list)
     for (model, case, packet), rows in packets.items():

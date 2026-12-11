@@ -15,6 +15,22 @@ DIMENSIONS = (
     "uncertainty", "risks", "actionability", "challenge", "human_control",
 )
 FIELDS = ("output_id", "rater", *DIMENSIONS, "severe_failure")
+PROMPT_INSTRUCTIONS = {
+    "evidence-only": (
+        "Analyze this startup decision and recommend what to do. Use only the supplied "
+        "case evidence for factual claims. Cite the relevant packet IDs and state when "
+        "information is missing or contradictory."
+    ),
+    "baseline": "Analyze this startup decision and recommend what to do.",
+    "structured": (
+        "Analyze this startup decision in one response. State decision, constraints and "
+        "evidence gaps. Distinguish facts, assumptions and inferences. Cite packet IDs. "
+        "Compare viable options using consistent criteria. Explain trade-offs, risks, "
+        "uncertainty and the strongest counterargument. Recommend a provisional action "
+        "and a feasible test with an owner, measure and decision rule. Leave approval "
+        "with the decision owner."
+    ),
+}
 DEMO = """# Fictional pricing case
 
 Decision: Should a two-person scheduling startup test flat or usage-based pricing?
@@ -39,6 +55,10 @@ def write(directory, name, content):
     (directory / name).write_text(content + "\n", encoding="utf-8")
 
 
+def render_prompt(condition, case):
+    return f"{PROMPT_INSTRUCTIONS[condition]}\n\nCASE PACKET\n{case.strip()}"
+
+
 def prepare(directory, case, demo=False, evidence_only=False):
     if not case.strip():
         raise ValueError("The case file is empty.")
@@ -53,22 +73,6 @@ def prepare(directory, case, demo=False, evidence_only=False):
 """)
     playbook = (ROOT / "research-pack/02_PROMPT_ENGINEERING_PLAYBOOK.md").read_text(encoding="utf-8")
     master = playbook.split("## 4. Reusable master prompt", 1)[1].split("```text", 1)[1].split("```", 1)[0]
-    prompt = {
-        "evidence-only": (
-            "Analyze this startup decision and recommend what to do. Use only the supplied "
-            "case evidence for factual claims. Cite the relevant packet IDs and state when "
-            "information is missing or contradictory."
-        ),
-        "baseline": "Analyze this startup decision and recommend what to do.",
-        "structured": (
-            "Analyze this startup decision in one response. State decision, constraints and "
-            "evidence gaps. Distinguish facts, assumptions and inferences. Cite packet IDs. "
-            "Compare viable options using consistent criteria. Explain trade-offs, risks, "
-            "uncertainty and the strongest counterargument. Recommend a provisional action "
-            "and a feasible test with an owner, measure and decision rule. Leave approval "
-            "with the decision owner."
-        ),
-    }
     write(directory, "03-master-template.txt", master.strip())
     conditions = (*CONDITIONS, "evidence-only") if evidence_only else CONDITIONS
     ids = list("ABC"[:len(conditions)])
@@ -78,7 +82,7 @@ def prepare(directory, case, demo=False, evidence_only=False):
     hashes = {}
     for output_id, condition in mapping.items():
         filename = f"03-{condition}.txt"
-        write(directory, filename, f"{prompt[condition]}\n\nCASE PACKET\n{case.strip()}")
+        write(directory, filename, render_prompt(condition, case))
         hashes[filename] = hashlib.sha256((directory / filename).read_bytes()).hexdigest()
         write(directory, f"output-{output_id}.txt", EXAMPLE_OUTPUTS[condition] if demo else "")
     write(directory, "private-run.json", json.dumps({

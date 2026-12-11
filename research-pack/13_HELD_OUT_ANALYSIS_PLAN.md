@@ -2,7 +2,7 @@
 
 **Draft, 30 November 2026.** The revised pilot contains three synthetic case families. All versions of those families are reserved for development. The held-out benchmark requires distinct cases and a prospective protocol freeze.
 
-The [Stage 1 case bank and run list](held-out-draft/README.md) contain draft packets reserved for the held-out benchmark.
+The [Stage 1 case bank and run list](held-out-draft/README.md) contain draft packets reserved for the held-out benchmark. The [execution guide](held-out-draft/EXECUTION.md) covers request preparation, masking and joining independent returns.
 
 ## Primary question
 
