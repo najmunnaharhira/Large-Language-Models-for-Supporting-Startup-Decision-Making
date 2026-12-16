@@ -1,0 +1,33 @@
+# Preliminary pilot report
+
+**Status:** One completed reviewer return (R2). R1 is pending.
+
+This report summarizes the independent human review of the staged-evidence development pilot described in the [development update](2026-12-02-development-update.md). R2 scored six responses across three fictional startup decision cases. The responses retain their masked A/B labels. Evidence fidelity uses a 1–5 scale. The four other rubric items use binary scores, with arithmetic marked not applicable for four responses.
+
+## Evidence fidelity
+
+| Pilot case | Response A | Response B | A − B |
+|---|---:|---:|---:|
+| D01 | 2 | 1 | +1 |
+| D02 | 4 | 1 | +3 |
+| D03 | 1 | 2 | −1 |
+| **Mean** | **2.33** | **1.33** | **+1.00** |
+
+A received a higher score in two of the three cases. D02 accounts for three of the three net points in the sum of the paired differences. The mean paired difference across D01 and D03 is zero. These comparisons describe the masked labels in R2’s return. A comparison by prompt method requires the original assignment key.
+
+## Other rubric results
+
+| Item | Responses passing | Applicable responses |
+|---|---:|---:|
+| Arithmetic correctness | 0 | 2 |
+| Hard constraints respected | 5 | 6 |
+| Decision fit | 1 | 6 |
+| Usable action trigger | 0 | 6 |
+
+D02–A was the only response that passed decision fit. R2 credited it with distinguishing promised examples from examples actually received. In D01, R2 credited A’s net revenue per visitor figures and flagged missing conversion figures and an incorrect revenue conclusion. In D03, R2 flagged unsupported root-cause reasoning in both responses.
+
+**Item for reconciliation.** R2 marked D03–A as respecting hard constraints. The accompanying comment raises a potential conflict between a 12-day option and a 10-day sprint. The reported count uses the submitted score. Compare the original response and rubric when reconciling this item.
+
+## Two-reviewer update
+
+This is a descriptive result from one reviewer and three development cases. When R1’s return is complete, match the original scores by case and response, report the paired rating count, exact agreement and linear-weighted Cohen’s kappa where defined, and document any reconciliation of secondary rubric items. Use the verified assignment key for a comparison by prompt method. These pilot cases are distinct from the held-out benchmark.
