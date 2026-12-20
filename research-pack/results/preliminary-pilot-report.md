@@ -30,4 +30,9 @@ D02–A was the only response that passed decision fit. R2 credited it with dist
 
 ## Two-reviewer update
 
-This is a descriptive result from one reviewer and three development cases. When R1’s return is complete, match the original scores by case and response, report the paired rating count, exact agreement and linear-weighted Cohen’s kappa where defined, and document any reconciliation of secondary rubric items. Use the verified assignment key for a comparison by prompt method. These pilot cases are distinct from the held-out benchmark.
+This is a descriptive result from one reviewer and three development cases. For the two-reviewer update, use R1’s staged-evidence score sheet with cases D01–D03 and responses A and B. The repository also contains a separate three-condition pilot. Its reviewer packets cover feature, pricing and segmentation cases with responses A, B and C.
+
+1. Match the two original returns by `case_id` and `response_id`. Check for one score per reviewer for each of the six responses and verify that the response IDs refer to the same outputs in both packets.
+2. Compute exact agreement and linear-weighted Cohen’s kappa on the original 1–5 scores. Report the number of matched responses and identify scores that require reconciliation. Report kappa as undefined when expected disagreement is zero.
+3. Summarize each reviewer’s scores and the average of their scores by case and response. Use the verified assignment key for any comparison by prompt method.
+4. Reconcile D03–A against the original response and rubric. Record any adjudicated value alongside both original scores. Keep the staged-evidence pilot and the held-out benchmark as distinct results.
