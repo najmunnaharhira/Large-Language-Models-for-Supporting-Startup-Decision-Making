@@ -29,6 +29,8 @@ The held-out study asks whether a structured prompt improves evidence fidelity o
 
 ## Current progress
 
+The [preliminary staged-evidence pilot report](research-pack/results/preliminary-pilot-report.md) summarizes the first independent reviewer’s scores on three development cases. The second reviewer’s return is pending.
+
 The [2 December development update](research-pack/results/2026-12-02-development-update.md) summarizes the eligibility checks and the status of independent human review. The [held-out execution guide](research-pack/held-out-draft/EXECUTION.md) covers finalizing the protocol, preparing requests, masking responses, and joining two independent rating returns.
 
 ## Quick start
