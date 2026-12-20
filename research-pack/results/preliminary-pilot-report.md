@@ -47,6 +47,12 @@ The development update refers to the staged-evidence review packets. The reposit
 
 If either prompt method can receive either label in each case, the three R2 differences imply a possible mean contrast ranging from −1.67 to +1.67 points over the possible assignments. This range describes the effect of the unknown labels. Use the original staged-evidence coordinator manifest or an equivalent record that matches each case and response ID to its method before reporting a method-level estimate.
 
+### Recover the D01–D03 manifest
+
+Start with the original archive or parent folder that supplied the staged-evidence R1 and R2 packets. Check any adjacent `coordinator/`, `operator/`, or `private/` folder. Search for `staged-evidence`, `assignment`, `mapping`, `manifest`, or `private-run`. Possible filenames include `assignment-key.csv`, `private-assignments.csv`, `manifest.json`, and `private-run.json`. These are search terms. The original filename and location remain unverified.
+
+A usable record ties the exact A and B responses in each of **D01, D02, and D03** to their prompt methods. The original run log or the coordinator’s contemporaneous notes can serve the same purpose if they establish all six assignments. Keep the mapping with the coordinator while R1 completes the independent review, and provide it privately alongside the completed R1 score sheet.
+
 ## Two-reviewer update
 
 This is a descriptive result from one reviewer and three development cases. For the two-reviewer update, use R1’s staged-evidence score sheet with cases D01–D03 and responses A and B. The repository also contains a separate three-condition pilot. Its reviewer packets cover feature, pricing and segmentation cases with responses A, B and C.
