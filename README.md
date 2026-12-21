@@ -38,7 +38,7 @@ The held-out study asks whether a structured prompt improves evidence fidelity o
 
 ## Current progress
 
-The [preliminary staged-evidence pilot report](research-pack/results/preliminary-pilot-report.md) summarizes the first independent reviewer’s scores on three development cases. The second reviewer’s return is pending.
+The [preliminary staged-evidence pilot report](research-pack/results/preliminary-pilot-report.md) now includes both reviewer returns for three development cases (six masked outputs), with provisional agreement and reconciliation checks. The [original R1 ratings transcription](research-pack/results/staged-evidence-R1-scores.csv) preserves the submitted scores and comments. Confirmation of identical output versions, the assignment key and reconciliation remain pending; these are not held-out benchmark results.
 
 The [2 December development update](research-pack/results/2026-12-02-development-update.md) summarizes the eligibility checks and the status of independent human review. The [held-out execution guide](research-pack/held-out-draft/EXECUTION.md) covers finalizing the protocol, preparing requests, masking responses, and joining two independent rating returns.
 
