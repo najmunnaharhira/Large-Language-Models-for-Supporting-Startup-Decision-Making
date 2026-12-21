@@ -1,6 +1,6 @@
 # Preliminary pilot report
 
-**Status (21 December 2026):** Assignment key recovered; see the latest reconciliation report linked below. R2 original return and final adjudication remain outstanding. Earlier masked analyses below are retained for provenance.
+**Status (21 December 2026):** Assignment key recovered; see the latest reconciliation report linked below. R2 completed workbook received and verified; final adjudication remains outstanding. Earlier masked analyses below are retained for provenance.
 
 This report summarizes the independent human review of the staged-evidence development pilot described in the [development update](2026-12-02-development-update.md). R2 scored six responses across three fictional startup decision cases. The responses retain their masked A/B labels. Evidence fidelity uses a 1–5 scale. The four other rubric items use binary scores, with arithmetic marked not applicable for four responses.
 
@@ -101,3 +101,6 @@ Pooled counts refer to ratings, not independent responses. R1 marks D02–A as t
 ## Superseding source verification and condition analysis
 
 The original assignment map was recovered on 21 December. See [reconciliation and mapped results](2026-12-21-review-reconciliation.md) for the current descriptive estimate (+1.50 fidelity points for checked handoff versus one-pass grounding), remaining provenance limitations and audit recommendations. The unknown-mapping sensitivity analysis above is historical, not the current estimate. See also the [manuscript revision](../../manuscript/2026-12-21-results-revision.md) and [held-out preflight](../held-out-draft/2026-12-21-preflight.md).
+
+## R2 source recovery — 21 December 2026
+The supplied completed workbook was inspected and its six rows preserved in [R2 scores](staged-evidence-R2-scores.csv). All numeric marks match the earlier report. Recomputed exact agreement 5/6 and linear-weighted kappa 0.823529; mapped paired mean difference +1.50. Earlier missing-source statements are historical. Reviewer sign-off remains pending.
