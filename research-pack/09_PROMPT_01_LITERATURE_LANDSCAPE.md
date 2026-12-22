@@ -26,3 +26,16 @@ Novelty remains provisional. This pass used web searches for startup decision-ma
 ## Follow-up screening
 
 Rafiq and colleagues demonstrated an AI feature-prioritization prototype and interviewed seven software-startup practitioners about its usefulness, interpretability and fit with their workflows. Participants raised questions about missing context and the need to verify outputs. This directly overlaps the feature pilot. The proposed three-arm comparison addresses a narrower question about whether a decision prompt changes how faithfully an answer uses the same case facts. Priority claims would require a broader search. [Rafiq et al., §§3.2–3.3](https://link.springer.com/chapter/10.1007/978-3-032-14518-5_25)
+
+## Development check for decision-relevant disagreement
+
+Can a model use both records and act when the values differ but imply the same decision, while requesting reconciliation when the values imply different decisions? The new diagnostic holds the question, operator, threshold and record priority fixed within each family. E3 agrees, disagrees without changing the decision, or crosses the decision boundary. A model that always requests more evidence will fail the first two variants. A model that repeats one action throughout will fail at least one. Count all three correct within each family to assess adaptation. Inspect the two numerical values separately to detect correct choices reached with wrong arithmetic.
+
+| Related work | Overlap | Consequence for this diagnostic |
+|---|---|---|
+| [ECON](https://aclanthology.org/2024.emnlp-main.447/) | Tests detection and resolution of inconsistent evidence. | Include disagreement where resolving the numerical discrepancy has no bearing on the immediate action. |
+| [ConflictScore](https://aclanthology.org/2026.emnlp-main.2589/) | Measures acknowledgment of conflicting evidence at claim level. | Score whether both quantities and the action are correct. A reference to both IDs alone earns no correctness credit. |
+| [Carletti et al.](https://arxiv.org/abs/2608.20116) | Varies the reliability and presentation of conflicting sources with a known true label. | Use records of equal standing and judge whether every plausible value supports the same action. |
+| [Gao et al., PAL](https://arxiv.org/abs/2211.10435) | Separates language interpretation from arithmetic execution. | Audit raw extraction before applying a fixed, human-readable policy. |
+
+This targeted comparison narrows the contribution to decision stability under unresolved evidence. It does not establish priority. A prompt that improves field completion alone, or fails to change action on crossing the threshold, does not support the proposed mechanism. For a fresh evaluation, vary the side of the boundary, record order, distance from the threshold and direction of change independently. Include cases with insufficient evidence and cases where the better source is known. Reserve all versions of these three diagnostic families for development.
