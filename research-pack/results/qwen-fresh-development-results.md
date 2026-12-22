@@ -27,7 +27,7 @@ For diagnosis, we scored a second copy after removing an outer Markdown fence on
 | Grounded | 1/9 | 0/9 | 1/9 | 0/9 | 0/3 |
 | Conditional | 3/9 | 0/9 | 2/9 | 0/9 | 0/3 |
 
-After unwrapping, all 18 responses cited E2 and E3, yet none reported both correct values. For example, one answer gave 98 and 97 as the two pallet counts, copying the box counts in the records rather than dividing by eight and rounding up. Its expected values were 13 and 13. The correct actions after unwrapping came with a wrong or absent computed value in all three cases.
+After unwrapping, all 18 responses cited E2 and E3, yet none reported both correct values. For example, one answer gave 98 and 97 as the two pallet counts, copying the box counts in the records rather than dividing by eight and rounding up. Its expected values were 13 and 13. The correct actions after unwrapping came with a wrong or absent computed value in all three of those answers.
 
 ## Existing reviewer results and held-out status
 
