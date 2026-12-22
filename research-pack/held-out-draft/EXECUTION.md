@@ -13,9 +13,11 @@ The two staged-pilot returns are documented in the [review record](../results/20
 From the repository root, run the following using the reviewed bank, final protocol, exact model snapshot, and registered repeat count. Repeat `--snapshot` for each model.
 
 ```sh
-python held_out_workflow.py freeze reviewed-bank/run-list.csv final-protocol.md runs/held-out --snapshot MODEL_SNAPSHOT --repeats 1
+python held_out_workflow.py freeze reviewed-bank/run-list.csv final-protocol.md runs/held-out --snapshot MODEL_SNAPSHOT --repeats 1 --decision-rules reviewed-bank/decision-rules.csv
 python held_out_workflow.py verify runs/held-out
 ```
+
+Prepare a private UTF-8 CSV with columns `packet_id,rule` and exactly one approved rule for each packet. The rule should specify decisive facts, feasible actions and acceptable alternatives. Remove assignment labels, identifiers and references to the other variant from the text. The freeze command hashes the rule table. Only the matched rule text goes into each masked review folder. Model requests exclude the rules. The flag is optional for evidence-only scoring or when approved rules are distributed separately.
 
 Keep the run directory private. The freeze command expands the bank across snapshots and repeat numbers, randomizes request order and hashes the resulting plan, protocol, rubric, case copies, rendered prompts and assignments. The commands use Python 3.10 or later and the standard library.
 
@@ -36,6 +38,17 @@ After masking, give each rater only their own `annotation/R1` or `annotation/R2`
 The primary analysis reports matched evidence-fidelity differences by snapshot, case-level bootstrap intervals, missing-score bounds and initial agreement. Descriptive results cover the two baseline comparisons and the packet variants. The private `annotation/collection-audit.json` reports attempts, retries, refusals, finish reasons and missing outputs by model and condition. Use the seed registered in the protocol. Use the case-specific judgments and claim-level instruments in the analysis plan for the secondary outcomes.
 
 Keep pilot results, design approvals and the eventual benchmark findings traceable to their respective inputs and reviewers.
+
+## Join the independent decision judgments
+
+Reviewers finish evidence scoring first, then complete `decisions.csv` for every masked response. Keep both returned forms and their notes privately. Enter 1 or 0 for recognition, feasibility and the composite decision judgment. A pass requires both component checks and the approved case rule. Leave missing judgments blank. Record the evidence IDs, advised action, excerpt and rationale for each composite judgment.
+
+```sh
+python held_out_workflow.py join-decisions runs/held-out returns/R1/decisions.csv returns/R2/decisions.csv
+python analyze_decision_pairs.py runs/held-out/frozen-run-list.csv runs/held-out/decision-ratings.csv
+```
+
+The coordinator joins by masked ID. Only paired families enter this export. Missing responses retain their planned rows with empty scores. The primary and decision joins run independently and each refuses to overwrite an existing export.
 
 ## Precision for the secondary decision comparison
 
