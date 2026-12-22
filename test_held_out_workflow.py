@@ -7,6 +7,7 @@ from pathlib import Path
 
 import analyze_decision_pairs
 import analyze_held_out
+import analyze_response_audit
 import held_out_workflow as workflow
 
 
@@ -65,6 +66,38 @@ class StudyWorkflowTest(unittest.TestCase):
                 decisions.append(root / f"{rater}-decisions.csv")
                 workflow.write_rows(primary[-1], workflow.RETURN_FIELDS, reversed(scores))
                 workflow.write_rows(decisions[-1], workflow.DECISION_FIELDS, reversed(checks))
+
+            folders = [root / "R1", root / "R2"]
+            for folder, decision_file in zip(folders, decisions):
+                folder.mkdir()
+                (folder / "decisions.csv").write_bytes(decision_file.read_bytes())
+                audits = rows(annotation / folder.name / "audit.csv")
+                claims = []
+                for audit in audits:
+                    label = audit["output_id"]
+                    audit.update(material_claims=0, deferral="none", review_minutes="1.5", severe_failure=0)
+                    if labels[label] == "structured":
+                        audit.update(material_claims=2, deferral="warranted", reason="Fixture reason")
+                        for number, support in enumerate(("unsupported", "contradicted"), 1):
+                            claims.append(dict(output_id=label, claim_id=number, claim_text="Fixture",
+                                               support=support, evidence_ids="E1", rationale="Example"))
+                    elif labels[label] == "baseline":
+                        audit.update(material_claims="", review_minutes="")
+                workflow.write_rows(folder / "audit.csv", workflow.AUDIT_FIELDS, audits)
+                workflow.write_rows(folder / "claims.csv", workflow.CLAIM_FIELDS, claims)
+            report = analyze_response_audit.analyze(study, folders)["fixture"]
+            self.assertEqual(report["structured"]["R1"]["claims"]["unsupported_rate"], 0.5)
+            self.assertEqual(report["structured"]["R2"]["claims"]["material"], 18)
+            self.assertEqual(report["structured"]["R1"]["deferral"]["warranted"], 9)
+            self.assertEqual(report["baseline"]["R2"]["completed_outputs"], 8)
+            self.assertEqual(report["baseline"]["R2"]["claims"]["audited_outputs"], 0)
+            self.assertIsNone(report["baseline"]["R1"]["review_minutes"]["mean"])
+            self.assertIsNone(report["evidence-only"]["R1"]["claims"]["unsupported_rate"])
+            self.assertEqual(report["evidence-only"]["R1"]["claims"]["zero_claim_outputs"], 9)
+            self.assertEqual(report["evidence-only"]["R1"]["feasible_action"]["count"], 9)
+            workflow.write_rows(folders[1] / "claims.csv", workflow.CLAIM_FIELDS, claims[:-1])
+            with self.assertRaisesRegex(ValueError, "claim count mismatch"):
+                analyze_response_audit.analyze(study, folders)
 
             plan = study / "frozen-run-list.csv"
             outcomes = workflow.join(study, primary)

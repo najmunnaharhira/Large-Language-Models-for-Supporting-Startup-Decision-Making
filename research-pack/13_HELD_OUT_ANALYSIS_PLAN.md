@@ -2,7 +2,7 @@
 
 **Draft, 30 November 2026.** The revised pilot contains three synthetic case families. All versions of those families are reserved for development. The held-out benchmark requires distinct cases and a prospective protocol freeze.
 
-The [Stage 1 case bank and run list](held-out-draft/README.md) contain draft packets reserved for the held-out benchmark. The [execution guide](held-out-draft/EXECUTION.md) covers request preparation, masking and joining independent returns.
+The [Stage 1 case bank and run list](held-out-draft/README.md) provide public examples for software checks. The [private candidate design](held-out-draft/2026-12-21-diversity-v2-and-cluster-sensitivity.md) excludes these nine packets. Independent review and final enrollment approval remain open. The [execution guide](held-out-draft/EXECUTION.md) covers request preparation, masking and joining independent returns.
 
 ## Primary question
 
@@ -15,7 +15,7 @@ On the same startup case, does the structured prompt improve the 1–5 evidence-
 3. For each matched case, variant, model and repeat, average the two initial ratings for each output and subtract evidence-only from structured. Average matched repeat differences within each variant, then average planned variants within each base case. Give every base case equal weight. Report the number of complete comparisons at each level.
 4. For the held-out estimate, resample whole base cases with replacement within each model and retain their nested observations. Use 10,000 replicates and publish the seed and percentile 95% interval. Show variant-specific estimates separately when studying evidence conditions. The three-case pilot supports a descriptive table of differences.
 5. Record attempts, retries, refusals, token-limit finishes and missing outputs by condition. Score completed refusals against the rubric. Use complete response and rating pairs for the primary estimate. For sensitivity, fill each missing arm score at 1 or 5 in the direction least favorable and most favorable to the structured prompt, preserving observed scores and the planned case weights. Report missing human ratings separately from technical failures.
-6. Report per-arm unsupported and contradicted claim counts with their material-claim denominators. Report warranted deferral, unnecessary deferral, feasibility, review time and severe failures separately. A response with no material factual claims has an undefined claim-error rate. Retain it for the deferral and feasibility analyses.
+6. Report per-arm unsupported and contradicted claim counts with their material-claim denominators. Report warranted deferral, unnecessary deferral, feasibility, review time and severe failures separately. A response with no material factual claims has an undefined claim-error rate. Retain it for the deferral and feasibility analyses. Use the [response audit workflow](held-out-draft/EXECUTION.md#audit-factual-claims-deferral-and-review-time) to report each initial reviewer separately, including missing assessments and completed outputs without factual claims.
 
 ## Sample-size decision
 

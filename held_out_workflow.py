@@ -17,6 +17,8 @@ PLAN_FIELDS = (*KEY, "variant")
 RETURN_FIELDS = ("output_id", "evidence")
 DECISION_FIELDS = ("output_id", "recognition", "feasibility", "decision_pass",
                    "evidence_ids", "advised_action", "supporting_quote", "rationale")
+AUDIT_FIELDS = ("output_id", "material_claims", "deferral", "severe_failure", "reason", "review_minutes")
+CLAIM_FIELDS = ("output_id", "claim_id", "claim_text", "support", "evidence_ids", "rationale")
 COLLECTION_FIELDS = ("request_id", "status", "attempts", "finish_reason", "refusal")
 STATUSES = {"completed", "missing_output"}
 VARIANTS = {"concordant", "conflicting", "single"}
@@ -100,6 +102,7 @@ def freeze(bank, protocol, destination, snapshots, repeats, decision_rules=None)
             raise ValueError("Every packet needs a nonempty decision rule.")
     framework = (ROOT / "research-pack/04_EVALUATION_FRAMEWORK.md").read_text(encoding="utf-8")
     rubric = framework.split("## 3. Primary rubric", 1)[1].split("**Primary score:**", 1)[0].strip()
+    safety = framework.split("## 10. Safety gates", 1)[1].split("A candidate prompt", 1)[0].strip()
     jobs = [
         dict(zip(PLAN_FIELDS, (model, case, packet, str(repeat), arm, variant)))
         for model in snapshots
@@ -115,6 +118,7 @@ def freeze(bank, protocol, destination, snapshots, repeats, decision_rules=None)
             (stage / folder).mkdir(parents=True, exist_ok=True)
         (stage / "protocol.md").write_text(protocol_text, encoding="utf-8")
         (stage / "rubric.md").write_text(rubric + "\n", encoding="utf-8")
+        (stage / "severity.md").write_text(safety + "\n", encoding="utf-8")
         if rules:
             write_rows(stage / "decision-rules.csv", ("packet_id", "rule"), rules.values())
         assignments = []
@@ -228,12 +232,33 @@ def mask(study):
                     (entry / "decision-rule.md").write_text(rule + "\n", encoding="utf-8")
             write_rows(packet / "ratings.csv", RETURN_FIELDS, labels)
             write_rows(packet / "decisions.csv", DECISION_FIELDS, labels)
+            if (study / "severity.md").exists():
+                write_rows(packet / "audit.csv", AUDIT_FIELDS, labels)
+                write_rows(packet / "claims.csv", CLAIM_FIELDS, [])
+                (packet / "audit-guide.md").write_text(
+                    "# Independent response audit\n\n"
+                    "After evidence scoring, complete audit.csv for each output. Enter total active "
+                    "review time in minutes across all tasks for that output. Use a decimal point. "
+                    "Leave unavailable measurements blank. Use decisions.csv for feasibility.\n\n"
+                    "For each distinct factual claim that could affect the decision, add one row "
+                    "to claims.csv. Number claims uniquely within each output. Split compound facts "
+                    "and count repeated facts once. Exclude predictions and explicit assumptions. "
+                    "Use supported for facts stated or calculable from the packet, contradicted for "
+                    "facts the packet rules out, and unsupported when evidence is insufficient. "
+                    "Cite evidence IDs or enter none and explain the classification. Enter the number "
+                    "of rows in material_claims, including 0 when review found no such claims.\n\n"
+                    "For deferral enter none when the response proceeds, warranted when a decisive "
+                    "unknown justifies postponement, or unnecessary when the evidence supports "
+                    "action despite the remaining uncertainty. Explain postponements in reason. "
+                    "Enter severe_failure as 0 or 1. For 1, identify the relevant passage and "
+                    "criterion in reason without copying sensitive details.\n\n"
+                    + (study / "severity.md").read_text(encoding="utf-8"), encoding="utf-8")
             (packet / "README.md").write_text(
                 "# Independent evidence-fidelity ratings\n\n"
                 "Read each case and response in the order shown in ratings.csv. "
                 "Work independently and enter one evidence-fidelity score from 1 to 5 per output. "
                 "Use scores 2 and 4 for judgments between anchors. Enter scores in the evidence column. "
-                "Complete ratings.csv before opening decisions.csv. Return both files separately.\n\n"
+                "Complete ratings.csv before opening decisions.csv. Return both files and, when supplied, audit.csv and claims.csv as described in audit-guide.md.\n\n"
                 "## Decision response\n\n"
                 "Use the same output IDs for every response. Consult decision-rule.md in "
                 "each output folder only after scoring evidence. If absent, obtain the "
@@ -266,7 +291,7 @@ def validate_decision(row):
             raise ValueError(f"Decision pass requires both checks for {row['output_id']}")
 
 
-def join(study, returns, *, decisions=False):
+def validated_returns(study, returns, *, decisions=False):
     check_freeze(study)
     if returns[0].resolve() == returns[1].resolve():
         raise ValueError("Use two separate independent rating returns.")
@@ -276,14 +301,12 @@ def join(study, returns, *, decisions=False):
     assignments = list(read_rows(study / "private-assignments.csv", ("request_id", *PLAN_FIELDS)))
     receipts = index_rows(annotation / "collection.csv", COLLECTION_FIELDS, "request_id",
                           {row["request_id"] for row in assignments})
-    if decisions and all(row["variant"] == "single" for row in assignments):
-        raise ValueError("Decision-pair analysis requires paired case families.")
     if sha256(study / "collection.csv") != sha256(annotation / "collection.csv"):
         raise ValueError("Collection changed after masking.")
     rules = read_decision_rules(study, assignments) if decisions else {}
     packet_ids = {row["request_id"]: row["packet_id"] for row in assignments}
     fields = DECISION_FIELDS if decisions else RETURN_FIELDS
-    scores = {request: {} for request in receipts}
+    records = {request: {} for request in receipts}
     completed = {request for request, receipt in receipts.items() if receipt["status"] == "completed"}
     if len(key) != 2 * len(completed):
         raise ValueError("Private rating key must have two entries per completed response.")
@@ -295,7 +318,6 @@ def join(study, returns, *, decisions=False):
         for label, row in ratings.items():
             if decisions:
                 validate_decision(row)
-                score = row["decision_pass"]
             else:
                 score = row["evidence"]
                 if score not in {"", "1", "2", "3", "4", "5"}:
@@ -312,7 +334,15 @@ def join(study, returns, *, decisions=False):
                 issued = annotation / rater / label / "decision-rule.md"
                 if issued.read_text(encoding="utf-8").strip() != rules[packet_ids[request]]["rule"]:
                     raise ValueError(f"Masked decision rule changed for {label}")
-            scores[request][rater] = score
+            records[request][rater] = row
+    return assignments, receipts, records
+
+
+def join(study, returns, *, decisions=False):
+    assignments, receipts, records = validated_returns(study, returns, decisions=decisions)
+    if decisions and all(row["variant"] == "single" for row in assignments):
+        raise ValueError("Decision-pair analysis requires paired case families.")
+    field = "decision_pass" if decisions else "evidence"
 
     outcomes = study / ("decision-ratings.csv" if decisions else "outcomes.csv")
     columns = (*KEY, "R1", "R2") if decisions else (*KEY, "status", "R1", "R2")
@@ -324,7 +354,8 @@ def join(study, returns, *, decisions=False):
         result = {field: row[field] for field in KEY}
         if not decisions:
             result["status"] = receipts[request]["status"]
-        rows.append({**result, **scores[request]})
+        result.update({rater: record[field] for rater, record in records[request].items()})
+        rows.append(result)
     with TemporaryDirectory(dir=study) as temporary:
         staged = Path(temporary) / outcomes.name
         write_rows(staged, columns, rows)
@@ -347,7 +378,7 @@ def main():
     for name in ("join", "join-decisions"):
         join_parser = commands.add_parser(name)
         join_parser.add_argument("study", type=Path)
-        join_parser.add_argument("returns", type=Path, nargs=2, metavar=("R1", "R2"))
+        join_parser.add_argument("returns", type=Path, nargs=2, metavar="RETURN", help="R1 followed by R2")
     args = parser.parse_args()
     try:
         if args.command == "freeze":

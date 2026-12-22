@@ -50,6 +50,16 @@ python analyze_decision_pairs.py runs/held-out/frozen-run-list.csv runs/held-out
 
 The coordinator joins by masked ID. Only paired families enter this export. Missing responses retain their planned rows with empty scores. The primary and decision joins run independently and each refuses to overwrite an existing export.
 
+## Audit factual claims, deferral and review time
+
+For newly prepared studies, each reviewer receives an audit guide, an output checklist and a claim ledger. Keep `decisions.csv`, `audit.csv` and `claims.csv` together in each private return directory. Use the original masked output IDs. A blank material-claim count means missing review. A zero confirms that the reviewer found no material claims. Enter one ledger row per distinct material factual claim, using an ID unique within its output. Classify a claim against the supplied packet as supported, unsupported or contradicted.
+
+```sh
+python analyze_response_audit.py runs/held-out returns/R1 returns/R2
+```
+
+The JSON groups initial judgments by model snapshot, prompt and reviewer. Each claim rate divides the count in its category by all audited material claims for that group. A zero denominator gives null. Reviewers may divide a response into claims differently, so interpret their counts separately. Each output with zero claims still contributes to observed feasibility, deferral, severity and timing summaries. The report shows the number of judgments available for each measure. Review time includes all active scoring tasks for an output. These are descriptive summaries of initial reviews. Keep quotes and explanations in restricted records.
+
 ## Precision for the secondary decision comparison
 
 The candidate includes 39 paired families. A joint pass requires acceptable advice on both the agreeing and conflicting versions. Discordance here means that exactly one of the two prompt conditions achieves that joint pass for the same reviewer and family. It measures a difference between conditions, separate from reviewer disagreement.
