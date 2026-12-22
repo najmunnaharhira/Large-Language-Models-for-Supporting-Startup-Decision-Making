@@ -89,22 +89,22 @@ Extend `collect_pilot.py`, `review_pilot.py` and `analyze_pilot.py` in Python wi
     - Return `(case, arm, later_repeat, earlier_repeat)` tuples and show them in the review output
     - _Requirements: 3.1, 3.2_
 
-  - [-] 4.4 Write property test for identical detection in `test_pilot_review.py`
+  - [x] 4.4 Write property test for identical detection in `test_pilot_review.py`
     - **Property 6: Identical detection is exact**
     - **Validates: Requirements 3.1, 3.2**
 
-  - [-] 4.5 Implement `build_batch` in `review_pilot.py`
+  - [x] 4.5 Implement `build_batch` in `review_pilot.py`
     - Refuse an existing batch directory, mixed profiles or digests, and duplicate repeat numbers
     - Refuse identical outputs unless `allow_identical` is true
     - Draw unique four-character IDs from the fixed alphabet with an injectable `rng`, shuffle rows per case
     - Write `rater-packet/` (case packets, outputs, `ratings.csv`, rubric, note sheets) by explicit path, and write `private-batch-key.csv` and `Batch review.md` outside it
     - _Requirements: 3.3, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
 
-  - [~] 4.6 Write property test for batch blinding in `test_pilot_review.py`
+  - [-] 4.6 Write property test for batch blinding in `test_pilot_review.py`
     - **Property 7: Batch packets are blind**
     - **Validates: Requirements 6.1, 6.2, 6.3, 6.5**
 
-  - [~] 4.7 Add reviewer CLI options in `review_pilot.py`
+  - [-] 4.7 Add reviewer CLI options in `review_pilot.py`
     - Accept one or more collections, `--batch DIR` and `--allow-identical`; one collection without options keeps today's behavior
     - Exit 1 with a one-line message on `ValueError`, `OSError` or `KeyError`
     - _Requirements: 3.3, 5.4_
@@ -141,15 +141,15 @@ Extend `collect_pilot.py`, `review_pilot.py` and `analyze_pilot.py` in Python wi
     - Group every computation by decoding profile
     - _Requirements: 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.11, 8.1, 8.2, 8.3, 8.4_
 
-  - [-] 6.6 Write property test for equal case weight in `test_pilot_analyze.py`
+  - [x] 6.6 Write property test for equal case weight in `test_pilot_analyze.py`
     - **Property 9: Aggregation gives equal case weight**
     - **Validates: Requirements 7.3, 7.4, 7.5, 7.7**
 
-  - [~] 6.7 Write property test for missing-data accounting in `test_pilot_analyze.py`
+  - [-] 6.7 Write property test for missing-data accounting in `test_pilot_analyze.py`
     - **Property 10: Missing data is counted, not dropped**
     - **Validates: Requirements 7.6, 8.1, 8.2, 8.3, 8.4**
 
-  - [-] 6.8 Implement `agreement` per repeat and pooled in `analyze_pilot.py`
+  - [x] 6.8 Implement `agreement` per repeat and pooled in `analyze_pilot.py`
     - Reuse `weighted_kappa`; return exact agreement, pair count and kappa or undefined
     - _Requirements: 7.9, 7.10_
 
@@ -157,7 +157,7 @@ Extend `collect_pilot.py`, `review_pilot.py` and `analyze_pilot.py` in Python wi
     - **Property 11: Agreement statistics**
     - **Validates: Requirements 7.9, 7.10**
 
-  - [~] 6.10 Implement `summarize_repeats` and CLI routing in `analyze_pilot.py`
+  - [-] 6.10 Implement `summarize_repeats` and CLI routing in `analyze_pilot.py`
     - Report sections: collections, costs per repeat and arm, missing counts, agreement, differences with counts, SD, overall estimate and identical-output count
     - Route one collection with optional `--ratings` to the unchanged `summarize`; route multiple collections or `--packet-ratings` / `--batch-ratings` to `summarize_repeats`; reject `--ratings` with several collections
     - _Requirements: 3.4, 5.3, 7.1, 7.6, 7.9, 7.11, 7.12, 8.3_
