@@ -8,6 +8,7 @@ from itertools import combinations
 from pathlib import Path
 
 from conflict_probe import CASES
+from field_probe import jobs as field_jobs
 from domain_review import inspect_bank
 from held_out_workflow import read_bank
 from workflow import DEMO, ROOT
@@ -38,6 +39,10 @@ def known_cases(extra):
         yield f"public/{packet}", body
     for name, (template, records, _, _) in CASES.items():
         yield f"diagnostic/{name}", template.format(records[0])
+    # Numeric variants collapse to the same shingles. Keep both field orders.
+    for job in field_jobs():
+        if job["arm"] == "direct" and job["variant"] == "agree":
+            yield f"field/{job['case']}/{job['order']}", job["packet"]
     for source in extra:
         yield str(source), source.read_text(encoding="utf-8-sig")
 

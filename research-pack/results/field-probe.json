@@ -1,0 +1,252 @@
+{
+  "model": "qwen2.5:0.5b",
+  "runtime": {
+    "version": "0.40.25"
+  },
+  "digest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+  "plan_sha256": "8ef3f2a07b0890246fdef0087bbdec4cfbe9732883b34535e51152f2d098e9ea",
+  "by_prompt": {
+    "named": {
+      "requests": 24,
+      "valid": 24,
+      "length_limit": 0,
+      "exact": 9,
+      "target_first_exact": 5,
+      "same_action_exact": 3,
+      "correct_action": 20,
+      "correct_action_bad_inputs": 11,
+      "literal_accepted": 16,
+      "literal_wrong_accepted": 7,
+      "literal_correct_rejected": 0,
+      "field_accepted": 9,
+      "field_wrong_accepted": 0,
+      "field_correct_rejected": 0,
+      "switch_exact": 4,
+      "agree_exact": 2,
+      "target_last_exact": 4,
+      "both_orders_exact": 3,
+      "one_order_only": 3
+    },
+    "direct": {
+      "requests": 24,
+      "valid": 24,
+      "length_limit": 0,
+      "exact": 8,
+      "target_first_exact": 5,
+      "switch_exact": 3,
+      "correct_action": 20,
+      "correct_action_bad_inputs": 12,
+      "literal_accepted": 17,
+      "literal_wrong_accepted": 9,
+      "literal_correct_rejected": 0,
+      "field_accepted": 8,
+      "field_wrong_accepted": 0,
+      "field_correct_rejected": 0,
+      "target_last_exact": 3,
+      "agree_exact": 3,
+      "same_action_exact": 2,
+      "both_orders_exact": 0,
+      "one_order_only": 8
+    }
+  },
+  "paired_exact": {
+    "named_only": 5,
+    "direct_only": 4,
+    "both": 4,
+    "neither": 11
+  },
+  "predictions_in_job_order": [
+    [
+      9,
+      13
+    ],
+    [
+      400,
+      375
+    ],
+    [
+      390,
+      400
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      9,
+      8
+    ],
+    [
+      25,
+      30
+    ],
+    [
+      9,
+      13
+    ],
+    [
+      12,
+      13
+    ],
+    [
+      20,
+      39
+    ],
+    [
+      25,
+      25
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      9,
+      13
+    ],
+    [
+      9,
+      13
+    ],
+    [
+      390,
+      375
+    ],
+    [
+      390,
+      375
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      39,
+      25
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      400,
+      390
+    ],
+    [
+      390,
+      370
+    ],
+    [
+      9,
+      12
+    ],
+    [
+      30,
+      30
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      9,
+      8
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      9,
+      9
+    ],
+    [
+      25,
+      24
+    ],
+    [
+      390,
+      370
+    ],
+    [
+      9,
+      13
+    ],
+    [
+      20,
+      39
+    ],
+    [
+      370,
+      390
+    ],
+    [
+      400,
+      450
+    ],
+    [
+      400,
+      400
+    ],
+    [
+      20,
+      39
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      25,
+      30
+    ],
+    [
+      400,
+      390
+    ],
+    [
+      39,
+      24
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      390,
+      390
+    ],
+    [
+      9,
+      8
+    ],
+    [
+      30,
+      30
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      9,
+      13
+    ],
+    [
+      20,
+      39
+    ]
+  ]
+}
