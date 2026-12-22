@@ -77,3 +77,14 @@ Run `python research-pack/plan_conflict_precision.py` from the repository root. 
 ## Local runtime check
 
 A local Ollama 0.40.25 chat request returned READY with finish reason `stop` using the Llama 3 digest and settings in `collect_pilot.py`. The input asked only for that word. This verifies local API access to the original pilot snapshot. The private collector and final benchmark configuration still require an integration check in the approved environment. This request contributes zero research observations.
+
+## Prepare an independent domain review before freeze
+
+Run these commands from the repository root with private paths. The input bank uses the same three-arm run list as the freeze command. Each packet contains four ordered, single-line evidence items E1 through E4. Paired packets may differ only in E3.
+
+```sh
+python domain_review.py prepare private-bank/run-list.csv private-review
+python domain_review.py check private-bank/run-list.csv private-review returned/review.csv
+```
+
+Send only the reviewer subfolder through the agreed private channel. Keep the original issued directory and the mapping unchanged. The checker compares the normalized packet text (outer whitespace removed, UTF-8 and LF with one final newline) against the issued copy and both digest fields. It rejects missing or duplicate IDs and changed texts. Exit code 2 flags incomplete forms or requests to revise or retire a case. Exit code 1 indicates a file or validation error. Exit code 0 means all rows are complete and marked accept. The coordinator must independently confirm reviewer identity, the recorded approval and whether each E3 change actually affects the decision. Reissue changed cases for review. Never use a software-test return as review evidence.
