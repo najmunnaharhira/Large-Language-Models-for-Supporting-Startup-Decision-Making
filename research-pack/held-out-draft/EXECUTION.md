@@ -50,6 +50,16 @@ python analyze_decision_pairs.py runs/held-out/frozen-run-list.csv runs/held-out
 
 The coordinator joins by masked ID. Only paired families enter this export. Missing responses retain their planned rows with empty scores. The primary and decision joins run independently and each refuses to overwrite an existing export.
 
+## Render manuscript results tables
+
+After both joins, render model-specific evidence fidelity, agreement, missingness and joint decision success in Markdown. Use the seed specified by the final protocol.
+
+```sh
+python render_held_out_results.py runs/held-out --seed 42 --decisions > private/held-out-tables.md
+```
+
+Omit the decision flag for a primary-only report. The command requires at least one complete primary family and does not export case-level identifiers or response text. Preserve the JSON analysis outputs and add the separate claim audit and any registered cluster sensitivity to the manuscript.
+
 ## Audit factual claims, deferral and review time
 
 For newly prepared studies, each reviewer receives an audit guide, an output checklist and a claim ledger. Keep `decisions.csv`, `audit.csv` and `claims.csv` together in each private return directory. Use the original masked output IDs. A blank material-claim count means missing review. A zero confirms that the reviewer found no material claims. Enter one ledger row per distinct material factual claim, using an ID unique within its output. Classify a claim against the supplied packet as supported, unsupported or contradicted.

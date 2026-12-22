@@ -1,0 +1,66 @@
+{
+  "strict": {
+    "grounded": {
+      "requests": 9,
+      "format_ok": 0,
+      "values_ok": 0,
+      "action_ok": 0,
+      "values_and_action": 0,
+      "correct_action_wrong_or_absent_values": 0,
+      "both_records_cited": 1,
+      "action/switch": 0,
+      "stop/eogToken": 9,
+      "action/agree": 0,
+      "action/same_action": 0,
+      "families_with_all_actions_correct": 0,
+      "families_with_all_values_and_actions_correct": 0
+    },
+    "conditional": {
+      "requests": 9,
+      "format_ok": 0,
+      "values_ok": 0,
+      "action_ok": 0,
+      "values_and_action": 0,
+      "correct_action_wrong_or_absent_values": 0,
+      "both_records_cited": 0,
+      "action/agree": 0,
+      "stop/eogToken": 9,
+      "action/switch": 0,
+      "action/same_action": 0,
+      "families_with_all_actions_correct": 0,
+      "families_with_all_values_and_actions_correct": 0
+    }
+  },
+  "single_json_fence_removed": {
+    "grounded": {
+      "requests": 9,
+      "format_ok": 1,
+      "values_ok": 0,
+      "action_ok": 1,
+      "values_and_action": 0,
+      "correct_action_wrong_or_absent_values": 1,
+      "both_records_cited": 9,
+      "action/switch": 1,
+      "stop/eogToken": 9,
+      "action/agree": 0,
+      "action/same_action": 0,
+      "families_with_all_actions_correct": 0,
+      "families_with_all_values_and_actions_correct": 0
+    },
+    "conditional": {
+      "requests": 9,
+      "format_ok": 3,
+      "values_ok": 0,
+      "action_ok": 2,
+      "values_and_action": 0,
+      "correct_action_wrong_or_absent_values": 2,
+      "both_records_cited": 9,
+      "action/agree": 1,
+      "stop/eogToken": 9,
+      "action/switch": 1,
+      "action/same_action": 0,
+      "families_with_all_actions_correct": 0,
+      "families_with_all_values_and_actions_correct": 0
+    }
+  }
+}
