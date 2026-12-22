@@ -280,6 +280,227 @@ def merge_ratings(sources):
     return merged
 
 
+MISSING_MEASURES = ("outputs",) + RATERS
+
+
+def _order(key):
+    return (key.profile, key.repeat, key.case, key.arm)
+
+
+def _describe(key):
+    return f"{key.profile}/repeat {key.repeat}/{key.case}/{key.arm}"
+
+
+def planned_outputs(collections):
+    """Map every planned output of the collections to whether it has a completed response.
+
+    Each collection plans one output per case in CASES and arm in ARMS under its
+    decoding profile and repeat. An absent case folder leaves its outputs planned
+    and not completed, so they count as missing outputs (8.1). Accepts paths or
+    `load_collection` results. Raises ValueError when two collections share a
+    profile and repeat, or a collection holds a case outside CASES.
+    """
+    planned, owners = {}, {}
+    for collection in collections:
+        info = _as_collection(collection)
+        series = (info["decoding_profile"], info["repeat"])
+        if series in owners:
+            raise ValueError(f"Collections {owners[series]} and {info['path']} are both "
+                             f"{series[0]} repeat {series[1]}.")
+        owners[series] = info["path"]
+        extra = sorted(set(info["cases"]) - set(CASES))
+        if extra:
+            raise ValueError(f"Collection {info['path']} has unexpected case(s) {', '.join(extra)}.")
+        for case in CASES:
+            arms = info["cases"].get(case, {}).get("arms", {})
+            for arm in ARMS:
+                planned[OutputKey(*series, case, arm)] = bool(arms.get(arm, {}).get("completed"))
+    return {key: planned[key] for key in sorted(planned, key=_order)}
+
+
+def profile_repeats(planned):
+    """Sorted repeat numbers per decoding profile, so each profile is analyzed on its own (7.11)."""
+    repeats = {}
+    for key in planned:
+        repeats.setdefault(key.profile, set()).add(key.repeat)
+    return {profile: sorted(values) for profile, values in sorted(repeats.items())}
+
+
+def output_scores(ratings):
+    """Mean of the R1 and R2 evidence scores for every output both raters scored (7.2).
+
+    `ratings` maps OutputKey to {"R1": score or None, "R2": score or None}, as
+    `merge_ratings` returns. An output with a blank or absent score has no
+    complete output rating and is left out (8.4).
+    """
+    scores = {}
+    for key in sorted(ratings, key=_order):
+        values = [ratings[key].get(rater) for rater in RATERS]
+        if all(value is not None for value in values):
+            scores[key] = sum(values) / len(values)
+    return scores
+
+
+def repeat_differences(scores, profile, repeats):
+    """Structured minus evidence-only score for each complete comparison of one profile (7.3).
+
+    `scores` is an `output_scores` result. Only outputs of `profile` in the listed
+    repeats are used, so profiles never share a computation (7.11). Returns
+    {(case, repeat): difference} with an entry only where both arms have a score.
+    """
+    wanted = set(repeats)
+    cells = {}
+    for key, score in scores.items():
+        if key.profile == profile and key.repeat in wanted:
+            cells.setdefault((key.case, key.repeat), {})[key.arm] = score
+    return {cell: arms["structured"] - arms["evidence-only"]
+            for cell, arms in sorted(cells.items())
+            if "structured" in arms and "evidence-only" in arms}
+
+
+def case_summary(differences):
+    """Mean, count and sample SD of each case's repeat differences (7.4, 7.7, 7.8).
+
+    `differences` is a `repeat_differences` result for one profile. Returns
+    {case: {"mean": float, "n": int, "sd": float | None}} for each case with at
+    least one complete comparison. "sd" is None, meaning not estimable, when the
+    case has fewer than two complete comparisons.
+    """
+    values = {}
+    for (case, _), difference in sorted(differences.items()):
+        values.setdefault(case, []).append(difference)
+    return {case: {"mean": mean(found), "n": len(found),
+                   "sd": stdev(found) if len(found) >= 2 else None}
+            for case, found in values.items()}
+
+
+def overall_estimate(summary):
+    """Unweighted mean of the case means, giving each contributing case equal weight (7.5).
+
+    `summary` is a `case_summary` result. A case without a complete comparison,
+    absent or with mean None, does not contribute. Returns None when no case does.
+    """
+    means = [entry["mean"] for entry in summary.values() if entry.get("mean") is not None]
+    return mean(means) if means else None
+
+
+def comparison_counts(differences, repeats, cases=CASES):
+    """Planned and complete case-repeat comparisons for one profile (7.6).
+
+    Every repeat plans one structured minus evidence-only comparison per case. A
+    comparison is complete when `differences` holds it. Contributing cases have
+    at least one complete comparison; they are the cases `overall_estimate` uses.
+    Returns::
+
+        {"by_case": {case: {"complete": int, "planned": int}},
+         "total": {"complete": int, "planned": int},
+         "cases": {"contributing": int, "planned": int}}
+    """
+    wanted = set(repeats)
+    by_case = {case: {"complete": sum(1 for c, r in differences if c == case and r in wanted),
+                      "planned": len(wanted)}
+               for case in cases}
+    return {"by_case": by_case,
+            "total": {"complete": sum(entry["complete"] for entry in by_case.values()),
+                      "planned": sum(entry["planned"] for entry in by_case.values())},
+            "cases": {"contributing": sum(1 for entry in by_case.values() if entry["complete"]),
+                      "planned": len(by_case)}}
+
+
+def _tally(flags):
+    """Count {OutputKey: is_missing} flags in total and by arm, case and repeat."""
+    def count(group):
+        counts = {}
+        for key in sorted(flags, key=_order):
+            entry = counts.setdefault(group(key), {"missing": 0, "planned": 0})
+            entry["missing"] += flags[key]
+            entry["planned"] += 1
+        return dict(sorted(counts.items()))
+    return {"total": {"missing": sum(flags.values()), "planned": len(flags)},
+            "by_arm": count(lambda key: key.arm),
+            "by_case": count(lambda key: key.case),
+            "by_repeat": count(lambda key: key.repeat),
+            "missing_keys": [key for key in sorted(flags, key=_order) if flags[key]]}
+
+
+def missing_counts(planned, ratings):
+    """Missing outputs and missing ratings per profile, each with its planned denominator.
+
+    `planned` is a `planned_outputs` result and `ratings` a `merge_ratings` result
+    for the same collections. An output is missing when it has no completed
+    response (8.1). Each planned output plans one rating per rater. A rating is
+    missing when its score is blank or the output has no ratings entry (8.2), so
+    every missing output also counts as a missing rating for both raters (8.4).
+    Returns {profile: {measure: tally}} for the measures "outputs", "R1" and "R2"::
+
+        {"total": {"missing": int, "planned": int},
+         "by_arm": {arm: {"missing": int, "planned": int}},
+         "by_case": {case: {...}},
+         "by_repeat": {repeat: {...}},
+         "missing_keys": [OutputKey, ...]}      # each missing item, sorted
+
+    Raises ValueError when the ratings cover an output that no collection plans,
+    or score an output that has no completed response.
+    """
+    for key in sorted(ratings, key=_order):
+        if key not in planned:
+            raise ValueError(f"Ratings cover output {_describe(key)}, which no supplied collection plans.")
+    by_profile = {}
+    for key, completed in planned.items():
+        scores = ratings.get(key, {})
+        rated = [rater for rater in RATERS if scores.get(rater) is not None]
+        if rated and not completed:
+            raise ValueError(f"Output {_describe(key)} has no completed response but {rated[0]} scored it.")
+        flags = by_profile.setdefault(key.profile, {measure: {} for measure in MISSING_MEASURES})
+        flags["outputs"][key] = not completed
+        for rater in RATERS:
+            flags[rater][key] = rater not in rated
+    return {profile: {measure: _tally(measure_flags) for measure, measure_flags in flags.items()}
+            for profile, flags in sorted(by_profile.items())}
+
+
+def agreement(pairs):
+    """Exact agreement, pair count and linear-weighted Cohen's kappa for one group (7.9, 7.10).
+
+    `pairs` holds (R1, R2) initial evidence scores, one pair per output that both
+    raters scored. Returns (exact, n, kappa): `exact` is the number of pairs with
+    equal scores and `n` the number of pairs. `kappa` comes from `weighted_kappa`.
+    It is None, meaning undefined, when expected disagreement is zero, which
+    happens when one score value is the only value either rater used, and when
+    there are no pairs.
+    """
+    pairs = [tuple(pair) for pair in pairs]
+    exact = sum(a == b for a, b in pairs)
+    return exact, len(pairs), weighted_kappa(pairs) if pairs else None
+
+
+def agreement_by_repeat(ratings, profile, repeats):
+    """Agreement on paired initial evidence scores per repeat and pooled, for one profile (7.9).
+
+    `ratings` is a `merge_ratings` result. Pairs come only from outputs of
+    `profile` in the listed repeats that both raters scored, so profiles never
+    share a computation (7.11) and an output without a complete output rating is
+    left out (8.4). The pooled group holds every pair of the per-repeat groups, so
+    its pair count is the sum of theirs. Returns::
+
+        {"by_repeat": {repeat: (exact, n, kappa)},   # every listed repeat, ascending
+         "pooled": (exact, n, kappa)}
+
+    Each value is an `agreement` result. A repeat without rated pairs gives
+    (0, 0, None). Report a None kappa as undefined; when n is above 0 it means
+    expected disagreement was zero.
+    """
+    pairs = {repeat: [] for repeat in sorted(set(repeats))}
+    for key in sorted(ratings, key=_order):
+        if key.profile != profile or key.repeat not in pairs:
+            continue
+        values = tuple(ratings[key].get(rater) for rater in RATERS)
+        if all(value is not None for value in values):
+            pairs[key.repeat].append(values)
+    return {"by_repeat": {repeat: agreement(found) for repeat, found in pairs.items()},
+            "pooled": agreement([pair for found in pairs.values() for pair in found])}
+
+
 def read_scores(packet, case, rater, labels):
     scores = {}
     with (packet / case / "ratings.csv").open(encoding="utf-8-sig", newline="") as stream:

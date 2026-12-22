@@ -2,19 +2,31 @@
   "pbtResults": {
     "1.2 Write property test for label assignment in `test_pilot_collect.py`": {
       "status": "passed",
-      "lastRunTimestamp": 1797910338989
+      "lastRunTimestamp": 1797943378917
     },
     "2.2 Write property test for profile options and seeds in `test_pilot_collect.py`": {
       "status": "passed",
-      "lastRunTimestamp": 1797915627180
+      "lastRunTimestamp": 1797943380426
     },
     "2.4 Write property test for preflight rejection in `test_pilot_collect.py`": {
       "status": "passed",
-      "lastRunTimestamp": 1797916403142
+      "lastRunTimestamp": 1797943382059
     },
     "2.6 Write property test for attempts and status in `test_pilot_collect.py`": {
       "status": "passed",
-      "lastRunTimestamp": 1797916768120
+      "lastRunTimestamp": 1797943382922
+    },
+    "2.7 Write property test for provenance fields in `test_pilot_collect.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1797943383283
+    },
+    "6.6 Write property test for equal case weight in `test_pilot_analyze.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1797944260789
+    },
+    "4.4 Write property test for identical detection in `test_pilot_review.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1797944918347
     }
   },
   "executionHistory": {
@@ -164,6 +176,21 @@
         "executionId": "fc4d78ec-54ab-4115-81f5-aef9f263aabb",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797940551038
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941558524
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941591986
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797942544542
       }
     ],
     "2.8 Add collector CLI options in `collect_pilot.py`": [
@@ -188,6 +215,21 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910033932
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941559111
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797942560963
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797943593750
       }
     ],
     "3. Checkpoint": [
@@ -195,6 +237,11 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910034087
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941560226
       }
     ],
     "4.1 Extract `check_collection` in `review_pilot.py`": [
@@ -224,6 +271,21 @@
         "executionId": "fc4d78ec-54ab-4115-81f5-aef9f263aabb",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797940551308
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941560598
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941592712
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797942544993
       }
     ],
     "4.3 Implement `find_identical` in `review_pilot.py`": [
@@ -231,6 +293,21 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910036401
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941560897
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797942561593
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797943594908
       }
     ],
     "4.4 Write property test for identical detection in `test_pilot_review.py`": [
@@ -238,6 +315,16 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910036947
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941563149
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797943621432
       }
     ],
     "4.5 Implement `build_batch` in `review_pilot.py`": [
@@ -245,6 +332,16 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910037229
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941563845
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797943623196
       }
     ],
     "4.6 Write property test for batch blinding in `test_pilot_review.py`": [
@@ -252,6 +349,11 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910038504
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941564512
       }
     ],
     "4.7 Add reviewer CLI options in `review_pilot.py`": [
@@ -259,6 +361,11 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910039601
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941564850
       }
     ],
     "4.8 Write example tests for batch edge cases in `test_pilot_review.py`": [
@@ -266,6 +373,11 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910040557
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941565191
       }
     ],
     "5. Checkpoint": [
@@ -273,6 +385,11 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910041196
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941565543
       }
     ],
     "6.1 Implement `load_collection` in `analyze_pilot.py`": [
@@ -314,6 +431,11 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910043126
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941565906
       }
     ],
     "6.4 Write unit tests for rating errors in `test_pilot_analyze.py`": [
@@ -321,6 +443,21 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910046471
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941566145
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797942562503
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797943595237
       }
     ],
     "6.5 Implement aggregation functions in `analyze_pilot.py`": [
@@ -333,6 +470,21 @@
         "executionId": "fc4d78ec-54ab-4115-81f5-aef9f263aabb",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797940551718
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941566924
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941598374
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797942545807
       }
     ],
     "6.6 Write property test for equal case weight in `test_pilot_analyze.py`": [
@@ -340,6 +492,16 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910047266
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941568394
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797943624192
       }
     ],
     "6.7 Write property test for missing-data accounting in `test_pilot_analyze.py`": [
@@ -347,6 +509,11 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910047628
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941568892
       }
     ],
     "6.8 Implement `agreement` per repeat and pooled in `analyze_pilot.py`": [
@@ -354,6 +521,16 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910047909
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941569286
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797943625663
       }
     ],
     "6.9 Write property test for agreement statistics in `test_pilot_analyze.py`": [
@@ -361,6 +538,11 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910048307
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941569704
       }
     ],
     "6.10 Implement `summarize_repeats` and CLI routing in `analyze_pilot.py`": [
@@ -368,6 +550,11 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910049308
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941570072
       }
     ],
     "6.11 Write property test for profile separation in `test_pilot_analyze.py`": [
@@ -375,6 +562,11 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910049787
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941570339
       }
     ],
     "6.12 Write property test for read-only inputs in `test_pilot_analyze.py`": [
@@ -382,6 +574,11 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910051692
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941570790
       }
     ],
     "7.1 Update `research-pack/11_PILOT_PROTOCOL.md`": [
@@ -389,6 +586,11 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910052018
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941571015
       }
     ],
     "7.2 Update the README quick start": [
@@ -396,6 +598,11 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910053113
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941571516
       }
     ],
     "8. Final checkpoint": [
@@ -403,6 +610,11 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797910053898
+      },
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797941571819
       }
     ],
     "1. Lock current behavior with test support": [
@@ -410,6 +622,13 @@
         "executionId": "56712ff2-2f1b-4cbb-9bdb-a913ef1b3431",
         "chatSessionId": "sess_7dc5d844-c55a-41fb-8f6e-260a46c6d9cf",
         "timestamp": 1797912643942
+      }
+    ],
+    "2. Extend the collector": [
+      {
+        "executionId": "5655b5d7-c360-4902-81f5-595417131fbe",
+        "chatSessionId": "sess_57875344-933d-4581-98ad-6835911c8315",
+        "timestamp": 1797943594013
       }
     ]
   }

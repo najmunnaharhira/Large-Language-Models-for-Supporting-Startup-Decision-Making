@@ -1,12 +1,15 @@
-"""Collector tests for the pilot repeat collection (Properties 1 to 5)."""
+"""Collector tests for the pilot repeat collection (Properties 1 to 5 and example tests)."""
 
 import contextlib
+from datetime import datetime, timedelta, timezone
 import io
 import json
 import random
+import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import collect_pilot
 import pilot_test_support
@@ -372,6 +375,473 @@ class AttemptHistoryProperty(unittest.TestCase):
                     expected = pilot_test_support.fake_response(records[-1]["request"])["message"]["content"]
                     self.assertEqual(records[-1]["response"]["message"]["content"], expected, pair)
                     self.assertEqual(output, expected, f"Output text differs ({pair})")
+
+
+ISO_UTC = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)")
+PROVENANCE_FIELDS = ("repeat", "decoding_profile", "repeat_seed", "seed_source", "settings", "model",
+                     "model_digest", "runtime", "collection_started", "collection_finished")
+
+
+def parse_utc(value):
+    """Return the aware datetime for an ISO 8601 UTC timestamp, or None for any other value."""
+    if not isinstance(value, str) or not ISO_UTC.fullmatch(value):
+        return None
+    try:
+        moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return moment if moment.utcoffset() == timedelta(0) else None
+
+
+class FakeClock:
+    """Strictly increasing UTC clock for the collector's injectable `now` parameter."""
+
+    def __init__(self, rng):
+        self.rng = rng
+        self.current = datetime(rng.randint(2026, 2030), rng.randint(1, 12), rng.randint(1, 28),
+                                rng.randint(0, 23), rng.randint(0, 59), rng.randint(0, 59),
+                                tzinfo=timezone.utc)
+
+    def __call__(self):
+        self.current += timedelta(seconds=self.rng.randint(0, 900), microseconds=self.rng.randint(1, 999_999))
+        return self.current.isoformat()
+
+
+def draw_seed(rng, repeat):
+    """Return None to use the profile seed rule, or a manual seed that may equal a rule value."""
+    if rng.random() < 2 / 3:
+        return None
+    return rng.choice((42, 42 + repeat - 1, rng.randint(0, 2**31 - 1)))
+
+
+class ProvenanceProperty(unittest.TestCase):
+    PROFILES = ("greedy", "sampled")
+
+    def test_manifests_record_complete_provenance(self):
+        """Feature: pilot-repeat-collection, Property 5: Provenance fields are complete.
+
+        Successful collections for a random profile, repeat (1, 2, 3 or 4..50) and seed
+        source (profile rule or a manual seed, sometimes equal to the rule value), with a
+        random runtime version and either a fake strictly increasing UTC clock or the
+        default clock. Repeats above 1 follow a prior in the same temporary directory: a
+        minimal fixture, a collection made by the collector (its provenance is checked
+        too) or, for greedy repeat 2, a legacy collection without repeat fields.
+
+        **Validates: Requirements 2.5, 4.1, 4.2**
+        """
+        rng = random.Random(SEED + 5)
+        for iteration in range(ITERATIONS):
+            profile = rng.choice(self.PROFILES)
+            repeat = rng.choice((1, 2, 3, rng.randint(4, 50)))
+            kinds = ("legacy", "fixture", "collected") if (profile, repeat) == ("greedy", 2) else (
+                "fixture", "collected")
+            prior_kind = rng.choice(kinds) if repeat > 1 else "none"
+            context = f"seed={SEED + 5} iteration={iteration} profile={profile} repeat={repeat} prior={prior_kind}"
+            with tempfile.TemporaryDirectory() as temp:
+                temp = Path(temp)
+                prior = None
+                if prior_kind == "legacy":
+                    prior = pilot_test_support.build_legacy_collection(temp / "r1")
+                elif prior_kind == "fixture":
+                    prior = write_prior(temp / f"r{repeat - 1}", profile, repeat - 1)
+                elif prior_kind == "collected":
+                    earlier = write_prior(temp / f"r{repeat - 2}", profile, repeat - 2) if repeat > 2 else None
+                    prior = self.collect_and_check(rng, temp, profile, repeat - 1, earlier, context)
+                self.collect_and_check(rng, temp, profile, repeat, prior, context)
+
+    def collect_and_check(self, rng, temp, profile, repeat, follows, context):
+        """Collect `repeat` into `temp`, assert Property 5 for every case manifest and return the run."""
+        manual = draw_seed(rng, repeat)
+        runtime = {"version": f"0.{rng.randint(1, 30)}.{rng.randint(0, 20)}"}
+        clock = FakeClock(random.Random(rng.getrandbits(64))) if rng.random() < 0.75 else None
+        run = temp / f"r{repeat}"
+        context = (f"{context} run={run.name} manual_seed={manual} "
+                   f"clock={'fake' if clock else 'utc_now'} runtime={runtime['version']}")
+        expected = expected_options(profile, repeat)
+        if manual is not None:
+            expected["seed"] = manual
+        source = "manual" if manual is not None else "derived" if profile == "sampled" else "profile"
+        prior_hashes = {case: pilot_test_support.sha256(follows / case / "private-run.json")
+                        for case in pilot_test_support.CASES} if follows is not None else {}
+        api = pilot_test_support.FakeOllama(version=runtime)
+        before = datetime.now(timezone.utc)
+        quiet_collect(run, repeat=repeat, profile=profile, follows=follows, seed=manual, api=api,
+                      **({} if clock is None else {"now": clock}))
+        after = datetime.now(timezone.utc)
+        for case in pilot_test_support.CASES:
+            case_context = f"{context} case={case}"
+            manifest = json.loads((run / case / "private-run.json").read_text(encoding="utf-8"))
+            self.assertEqual([field for field in PROVENANCE_FIELDS if field not in manifest], [],
+                             f"Manifest lacks provenance fields ({case_context})")
+            self.assertEqual(manifest["repeat"], repeat, f"Repeat differs ({case_context})")
+            self.assertEqual(manifest["decoding_profile"], profile, f"Profile differs ({case_context})")
+            self.assertEqual(manifest["repeat_seed"], expected["seed"], f"Repeat seed differs ({case_context})")
+            self.assertEqual(manifest["seed_source"], source, f"Seed source differs ({case_context})")
+            self.assertEqual(manifest["settings"], expected, f"Recorded option set differs ({case_context})")
+            self.assertEqual(manifest["model"], collect_pilot.MODEL, f"Model differs ({case_context})")
+            self.assertEqual(manifest["model_digest"], collect_pilot.DIGEST, f"Digest differs ({case_context})")
+            self.assertEqual(manifest["runtime"], runtime, f"Runtime differs from the API report ({case_context})")
+            started = parse_utc(manifest["collection_started"])
+            finished = parse_utc(manifest["collection_finished"])
+            self.assertIsNotNone(started, f"collection_started {manifest['collection_started']!r} "
+                                          f"is not ISO 8601 UTC ({case_context})")
+            self.assertIsNotNone(finished, f"collection_finished {manifest['collection_finished']!r} "
+                                           f"is not ISO 8601 UTC ({case_context})")
+            self.assertLessEqual(started, finished, f"Collection finishes before it starts ({case_context})")
+            if clock is None:
+                self.assertTrue(before <= started and finished <= after,
+                                f"Timestamps lie outside the real run window ({case_context})")
+            attempts = sorted((run / case).glob("private-*-attempt-*.json"))
+            self.assertEqual(len(attempts), 3, f"Expected one attempt per arm ({case_context})")
+            for path in attempts:
+                record = json.loads(path.read_text(encoding="utf-8"))
+                attempt_context = f"{case_context} file={path.name}"
+                self.assertEqual(record["request"]["options"], manifest["settings"],
+                                 f"Request options differ from the manifest ({attempt_context})")
+                for key in ("started", "finished"):
+                    moment = parse_utc(record[key])
+                    self.assertTrue(moment is not None and started <= moment <= finished,
+                                    f"Attempt {key} {record[key]!r} lies outside the recorded collection "
+                                    f"start and finish ({attempt_context})")
+            if follows is None:
+                self.assertIsNone(manifest.get("follows"), f"Repeat 1 records a prior ({case_context})")
+                continue
+            recorded = manifest.get("follows")
+            self.assertIsInstance(recorded, dict, f"Prior collection not recorded ({case_context})")
+            self.assertIsInstance(recorded.get("path"), str, f"Prior path not recorded ({case_context})")
+            self.assertEqual(Path(recorded["path"]).resolve(), follows.resolve(),
+                             f"Prior path differs ({case_context})")
+            self.assertEqual(recorded.get("repeat"), repeat - 1, f"Prior repeat differs ({case_context})")
+            self.assertEqual(recorded.get("manifest_sha256"), prior_hashes[case],
+                             f"Prior manifest SHA-256 differs from {follows / case / 'private-run.json'} "
+                             f"({case_context})")
+        return run
+
+
+# Today's collector configuration: the `greedy` Decoding_Profile in requirements.md and the
+# llama3:latest digest recorded in research-pack/results/conflict-probe-v1.json.
+TODAY_MODEL = "llama3:latest"
+TODAY_DIGEST = "365c0bd3c000a25d28ddbf732fe1c6add414de7275464c4e4d1c3b5fcb5d8ad1"
+TODAY_OPTIONS = {"temperature": 0, "seed": 42, "num_ctx": 4096, "num_predict": 768}
+TODAY_CASES = ("feature", "pricing", "segmentation")
+# Option sets per profile; the sampled values are design decisions D1a and D1b.
+DESIGN_OPTIONS = {
+    "greedy": TODAY_OPTIONS,
+    "sampled": {"temperature": 0.8, "top_k": 40, "top_p": 0.9, "seed": 42, "num_ctx": 4096, "num_predict": 768},
+}
+STATUS_WORDS = re.compile(r"\b(?:incomplete|complete|no status)\b")
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def case_manifests(run):
+    """Return the case manifests of collection `run`, keyed by case."""
+    return {case: read_json(run / case / "private-run.json") for case in TODAY_CASES}
+
+
+def captured_collect(root, **kwargs):
+    """Run `collect_pilot.collect` and return (result, stdout, stderr)."""
+    stdout, stderr = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        result = collect_pilot.collect(root, **kwargs)
+    return result, stdout.getvalue(), stderr.getvalue()
+
+
+def run_main(argv, api):
+    """Run `collect_pilot.main(argv)` with `api` injected; return (collect calls, exit code, stderr).
+
+    `collect` binds its default `api` when the module loads, so patching `collect_pilot.api`
+    would not reach it from `main`. The fake is injected by wrapping `collect` instead, and
+    `urlopen` is patched to fail so the command line path cannot open a network connection.
+    """
+    real_collect = collect_pilot.collect
+    calls = []
+
+    def injected(*args, **kwargs):
+        calls.append((args, dict(kwargs)))
+        return real_collect(*args, **dict(kwargs, api=api))
+
+    stderr = io.StringIO()
+    code = 0
+    with mock.patch.object(collect_pilot, "collect", injected), \
+            mock.patch.object(collect_pilot, "urlopen", side_effect=AssertionError("network access attempted")), \
+            contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+        try:
+            collect_pilot.main([str(arg) for arg in argv])
+        except SystemExit as error:
+            code = error.code
+    return calls, code, stderr.getvalue()
+
+
+class Interrupted(Exception):
+    """Stands in for an unexpected error that the collector's attempt loop does not handle."""
+
+
+class InterruptingOllama(pilot_test_support.FakeOllama):
+    """FakeOllama that reads the status file at every chat request and raises at request `stop_at`."""
+
+    def __init__(self, root, stop_at):
+        super().__init__(root=root)
+        self.stop_at = stop_at
+        self.statuses = []
+
+    def chat(self, payload):
+        path = self.root / collect_pilot.STATUS_FILE
+        self.statuses.append(read_json(path) if path.is_file() else None)
+        if len(self.statuses) == self.stop_at:
+            raise Interrupted(f"stopped at chat request {self.stop_at}")
+        return super().chat(payload)
+
+
+class DefaultConfigurationExamples(unittest.TestCase):
+    def assert_todays_collection(self, run, api):
+        """Assert the requests, case folders and manifests of `run` match today's collector."""
+        payloads = api.chat_calls()
+        self.assertEqual(len(payloads), 9, "Expected one request per case and arm")
+        for payload in payloads:
+            self.assertEqual(sorted(payload), ["messages", "model", "options", "stream"])
+            self.assertEqual(payload["model"], TODAY_MODEL)
+            self.assertEqual(payload["options"], TODAY_OPTIONS)
+            self.assertIs(payload["stream"], False)
+            self.assertEqual([message["role"] for message in payload["messages"]], ["user"])
+        self.assertEqual(sorted(path.name for path in run.iterdir() if path.is_dir()), list(TODAY_CASES))
+        for case, manifest in case_manifests(run).items():
+            self.assertEqual(manifest["model"], TODAY_MODEL, case)
+            self.assertEqual(manifest["model_digest"], TODAY_DIGEST, case)
+            self.assertEqual(manifest["settings"], TODAY_OPTIONS, case)
+            self.assertEqual(sorted(manifest["mapping"].values()), sorted(ARMS), case)
+            self.assertEqual((manifest["tools"], manifest["prior_messages"]), ([], 0), case)
+            series = {field: manifest[field] for field in
+                      ("decoding_profile", "repeat", "repeat_seed", "seed_source", "follows")}
+            self.assertEqual(series, {"decoding_profile": "greedy", "repeat": 1, "repeat_seed": 42,
+                                      "seed_source": "profile", "follows": None}, case)
+        status = read_json(run / collect_pilot.STATUS_FILE)
+        self.assertEqual((status["status"], status["repeat"], status["decoding_profile"]),
+                         ("complete", 1, "greedy"))
+
+    def test_collect_with_only_a_run_directory_uses_todays_configuration(self):
+        """`collect(run)` uses llama3:latest, the recorded digest, the greedy options and three cases.
+
+        Requirement 1.2.
+        """
+        self.assertEqual((collect_pilot.MODEL, collect_pilot.DIGEST, collect_pilot.CASES),
+                         (TODAY_MODEL, TODAY_DIGEST, TODAY_CASES))
+        self.assertEqual(collect_pilot.OPTIONS, TODAY_OPTIONS)
+        self.assertEqual(collect_pilot.PROFILES["greedy"], TODAY_OPTIONS)
+        with tempfile.TemporaryDirectory() as temp:
+            run = Path(temp) / "run"
+            api = pilot_test_support.FakeOllama(root=run)
+            self.assertEqual(quiet_collect(run, api=api, now=FakeClock(random.Random(SEED))), run)
+            self.assert_todays_collection(run, api)
+
+    def test_collect_requires_the_recorded_model_snapshot(self):
+        """Without llama3:latest at the recorded digest in `tags`, nothing is created or sent.
+
+        Requirement 1.2.
+        """
+        for name, models in (("other digest", [{"name": TODAY_MODEL, "digest": "0" * 64}]),
+                             ("other model", [{"name": "llama3:8b", "digest": TODAY_DIGEST}]),
+                             ("no models", [])):
+            with self.subTest(name), tempfile.TemporaryDirectory() as temp:
+                run = Path(temp) / "run"
+                api = pilot_test_support.FakeOllama(root=run, models=models)
+                with self.assertRaises(ValueError):
+                    quiet_collect(run, api=api)
+                self.assertFalse(run.exists(), "Run directory created without the model snapshot")
+                self.assertEqual(api.chat_calls(), [])
+
+    def test_cli_with_only_a_run_directory_uses_todays_configuration(self):
+        """`python collect_pilot.py <run_dir>` collects today's configuration.
+
+        Requirement 1.2.
+        """
+        with tempfile.TemporaryDirectory() as temp:
+            run = Path(temp) / "run"
+            api = pilot_test_support.FakeOllama(root=run)
+            calls, code, stderr = run_main([run], api)
+            self.assertEqual(code, 0, stderr)
+            self.assertEqual(len(calls), 1)
+            self.assert_todays_collection(run, api)
+
+
+class PacketSourceExamples(unittest.TestCase):
+    def test_every_repeat_uses_the_v2_case_packets(self):
+        """Greedy and sampled repeats 1 and 2 copy `research-pack/pilot-{case}-v2.md` into each
+        case folder and send prompts rendered from it.
+
+        Requirement 1.6.
+        """
+        packets = {case: (workflow.ROOT / f"research-pack/pilot-{case}-v2.md").read_text(encoding="utf-8")
+                   for case in TODAY_CASES}
+        self.assertEqual(len(set(packets.values())), 3, "Case packets must differ to tell cases apart")
+        expected_prompts = sorted(workflow.render_prompt(arm, packets[case])
+                                  for case in TODAY_CASES for arm in ARMS)
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            legacy = pilot_test_support.build_legacy_collection(temp / "legacy-r1")
+            series = (("greedy", 1, None), ("greedy", 2, legacy),
+                      ("sampled", 1, None), ("sampled", 2, temp / "sampled-r1"))
+            for profile, repeat, follows in series:
+                with self.subTest(profile=profile, repeat=repeat):
+                    run = temp / f"{profile}-r{repeat}"
+                    api = pilot_test_support.FakeOllama(root=run)
+                    quiet_collect(run, repeat=repeat, profile=profile, follows=follows, api=api)
+                    self.assertEqual(sorted(payload["messages"][0]["content"] for payload in api.chat_calls()),
+                                     expected_prompts)
+                    for case, manifest in case_manifests(run).items():
+                        folder = run / case
+                        self.assertEqual((folder / "01-discover.md").read_text(encoding="utf-8"),
+                                         packets[case].rstrip() + "\n", case)
+                        for label, arm in manifest["mapping"].items():
+                            request = read_json(folder / f"private-{label}-attempt-1.json")["request"]
+                            expected = workflow.render_prompt(arm, packets[case])
+                            self.assertEqual(request["messages"], [{"role": "user", "content": expected}],
+                                             f"{case}/{arm}")
+
+
+class ManualSeedExamples(unittest.TestCase):
+    def assert_seed(self, run, api, profile, seed, source):
+        """Assert every request and manifest of `run` uses `seed` and otherwise the profile options."""
+        expected = dict(DESIGN_OPTIONS[profile], seed=seed)
+        payloads = api.chat_calls()
+        self.assertEqual(len(payloads), 9)
+        for payload in payloads:
+            self.assertEqual(payload["options"], expected)
+        for case, manifest in case_manifests(run).items():
+            self.assertEqual(manifest["settings"], expected, case)
+            self.assertEqual((manifest["repeat_seed"], manifest["seed_source"]), (seed, source), case)
+
+    def test_manual_seed_is_used_and_recorded_as_manual(self):
+        """An explicit seed replaces the seed rule for both profiles and is recorded as `manual`,
+        also when it equals the rule value. Without one, greedy records `profile` and sampled
+        records `derived`.
+
+        Requirement 2.4.
+        """
+        examples = (
+            # (profile, repeat, manual seed, recorded seed, recorded seed source)
+            ("greedy", 1, 7, 7, "manual"),
+            ("greedy", 1, 42, 42, "manual"),
+            ("sampled", 2, 1234, 1234, "manual"),
+            ("greedy", 1, None, 42, "profile"),
+            ("sampled", 2, None, 43, "derived"),
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            prior = write_prior(temp / "sampled-r1", "sampled", 1)
+            for index, (profile, repeat, manual, seed, source) in enumerate(examples):
+                with self.subTest(profile=profile, repeat=repeat, manual=manual):
+                    run = temp / f"run-{index}"
+                    api = pilot_test_support.FakeOllama(root=run)
+                    quiet_collect(run, repeat=repeat, profile=profile, seed=manual,
+                                  follows=prior if repeat > 1 else None, api=api)
+                    self.assert_seed(run, api, profile, seed, source)
+
+    def test_cli_seed_option_is_recorded_as_manual(self):
+        """`python collect_pilot.py <run_dir> --seed 7` collects with seed 7 recorded as `manual`.
+
+        Requirement 2.4.
+        """
+        with tempfile.TemporaryDirectory() as temp:
+            run = Path(temp) / "run"
+            api = pilot_test_support.FakeOllama(root=run)
+            _, code, stderr = run_main([run, "--seed", "7"], api)
+            self.assertEqual(code, 0, stderr)
+            self.assert_seed(run, api, "greedy", 7, "manual")
+
+
+class GreedyRepeatWarningExamples(unittest.TestCase):
+    def test_greedy_repeat_above_one_prints_the_warning(self):
+        """Greedy repeats 2 and 3 print one warning that temperature 0 repeats are expected to
+        reproduce earlier text. Greedy repeat 1 and sampled repeat 2 print no such warning.
+
+        Requirement 2.6.
+        """
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            legacy = pilot_test_support.build_legacy_collection(temp / "legacy-r1")
+            sampled_prior = write_prior(temp / "sampled-r1", "sampled", 1)
+            runs = (("greedy", 2, legacy, True), ("greedy", 3, temp / "greedy-r2", True),
+                    ("greedy", 1, None, False), ("sampled", 2, sampled_prior, False))
+            for profile, repeat, follows, warned in runs:
+                with self.subTest(profile=profile, repeat=repeat):
+                    run = temp / f"{profile}-r{repeat}"
+                    _, stdout, stderr = captured_collect(run, repeat=repeat, profile=profile, follows=follows,
+                                                         api=pilot_test_support.FakeOllama(root=run))
+                    output = stdout + stderr
+                    lines = [line for line in output.splitlines()
+                             if re.search(r"(?i)warning|temperature 0", line)]
+                    if not warned:
+                        self.assertEqual(lines, [], output)
+                        continue
+                    self.assertEqual(len(lines), 1, output)
+                    self.assertRegex(lines[0], r"(?i)\bwarning\b")
+                    self.assertIn("temperature 0", lines[0])
+                    self.assertIn("reproduce earlier text", lines[0])
+
+
+class ExistingRunDirectoryExamples(unittest.TestCase):
+    def assert_refusal(self, message, run, status):
+        self.assertIn(str(run), message, "Error does not name the run directory")
+        self.assertEqual(STATUS_WORDS.findall(message.replace(str(run), "")), [status], message)
+
+    def test_existing_run_directory_is_refused_with_its_status(self):
+        """`collect` and the command line refuse an existing run directory, name it and report
+        `complete`, `incomplete` or `no status`. The directory is unchanged and no request is sent.
+
+        Requirement 9.7.
+        """
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            finished = temp / "finished"
+            quiet_collect(finished, api=pilot_test_support.FakeOllama(root=finished))
+            failed = temp / "failed"
+            twice = {("pricing", "A", 1): OSError("timed out"), ("pricing", "A", 2): OSError("timed out")}
+            with self.assertRaises(RuntimeError):
+                quiet_collect(failed, api=pilot_test_support.FakeOllama(root=failed, failures=twice))
+            interrupted = temp / "interrupted"
+            with self.assertRaises(Interrupted):
+                quiet_collect(interrupted, api=InterruptingOllama(interrupted, stop_at=4))
+            legacy = pilot_test_support.build_legacy_collection(temp / "legacy")
+            empty = temp / "empty"
+            empty.mkdir()
+            for run, status in ((finished, "complete"), (failed, "incomplete"), (interrupted, "incomplete"),
+                                (legacy, "no status"), (empty, "no status")):
+                with self.subTest(directory=run.name):
+                    before = pilot_test_support.tree_hash(run)
+                    api = pilot_test_support.FakeOllama()
+                    with self.assertRaises(ValueError) as caught:
+                        quiet_collect(run, api=api)
+                    self.assert_refusal(str(caught.exception), run, status)
+                    _, code, stderr = run_main([run], api)
+                    self.assertEqual(code, 1, stderr)
+                    self.assert_refusal(stderr, run, status)
+                    self.assertEqual(api.chat_calls(), [])
+                    self.assertEqual(pilot_test_support.tree_hash(run), before, "Existing directory changed")
+
+
+class InterruptedCollectionExamples(unittest.TestCase):
+    def test_unhandled_error_mid_run_leaves_status_incomplete(self):
+        """The status file says `incomplete` before the first request and still does after an
+        unhandled error stops collection at the first, fifth or last request.
+
+        Requirement 9.4.
+        """
+        for stop_at in (1, 5, 9):
+            with self.subTest(stop_at=stop_at), tempfile.TemporaryDirectory() as temp:
+                run = Path(temp) / "run"
+                api = InterruptingOllama(run, stop_at)
+                with self.assertRaises(Interrupted):
+                    quiet_collect(run, api=api, now=FakeClock(random.Random(SEED + stop_at)))
+                self.assertEqual(len(api.chat_calls()), stop_at, "Collection continued after the error")
+                self.assertIsNotNone(api.statuses[0], "No status file before the first request")
+                self.assertIsNone(api.statuses[0]["finished"])
+                self.assertEqual([seen and seen.get("status") for seen in api.statuses], ["incomplete"] * stop_at)
+                status = read_json(run / collect_pilot.STATUS_FILE)
+                self.assertEqual(status["status"], "incomplete")
+                self.assertIsNone(status["finished"])
 
 
 if __name__ == "__main__":
