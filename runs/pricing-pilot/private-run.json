@@ -1,0 +1,13 @@
+{
+  "demo": false,
+  "mapping": {
+    "A": "baseline",
+    "B": "structured"
+  },
+  "prompt_sha256": {
+    "03-baseline.txt": "11a2176b7ac0ddf28c3b72642d401da7db38ebb4ebddee8de18888dc633b75cc",
+    "03-structured.txt": "74407e76036a7a2407bb5bc8b9f784e30e6f6d193a787832c745a9d8ba4577e9"
+  },
+  "model": null,
+  "settings": null
+}

@@ -1,0 +1,197 @@
+%=====================================================================
+% IEEE ICCIT 2026 Conference Paper (condensed to ~5 pages)
+% Analyzing Political Proximity in Newspapers: A BERT-Based Sentiment
+% Approach for Bangla Media
+%
+% HOW TO USE:
+% 1. overleaf.com -> New Project -> Upload Project (upload this .tex).
+% 2. Menu -> Compiler -> pdfLaTeX, then click Recompile.
+% 3. Add figures as PNG/PDF and uncomment the \includegraphics blocks.
+%=====================================================================
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{textcomp}
+\usepackage{balance}
+\usepackage{url}
+
+\begin{document}
+
+\title{Analyzing Political Proximity in Newspapers: A BERT-Based Sentiment Approach for Bangla Media}
+
+\author{
+\IEEEauthorblockN{Najmun Nahar Hira}
+\IEEEauthorblockA{\textit{IICT} \\
+\textit{Shahjalal Univ. of Science and Technology}\\
+Sylhet, Bangladesh \\
+najmun25@student.sust.edu}
+\and
+\IEEEauthorblockN{MD Ibrahim}
+\IEEEauthorblockA{\textit{IICT} \\
+\textit{Shahjalal Univ. of Science and Technology}\\
+Sylhet, Bangladesh \\
+ibrahim36sust@gmail.com}
+\and
+\IEEEauthorblockN{Sayma Sultana Chowdhury}
+\IEEEauthorblockA{\textit{IICT} \\
+\textit{Shahjalal Univ. of Science and Technology}\\
+Sylhet, Bangladesh \\
+sayma-iict@sust.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+Political bias in news media shapes public opinion, yet automated bias detection remains under-explored for low-resource languages such as Bangla. We present a scalable, reproducible pipeline for measuring the political proximity between Bangla newspapers and political parties via entity-level sentiment analysis. We scraped 210,584 news articles published in 2025---the first full year under Bangladesh's Interim Government---from six major newspapers, and manually annotated 6,000 political headlines for binary sentiment toward political entities. Fine-tuning Bangla BERT Base on this data raised accuracy from 53.9\% (base model) to 86.0\% (F1 = 85.7\%). Using the fine-tuned model with a curated dictionary of 126 parties, 2,494 politicians, and 123 cabinet members and an Aho--Corasick matcher, we classified sentiment across 38,708 politically relevant headlines. Comparing the late Awami League period with the Interim Government period, we find a sharp shift toward the former ruling Awami League (positive to overwhelmingly negative), consistently positive coverage of the Interim Government, and stable but outlet-dependent sentiment toward the BNP. The work contributes a new large-scale 2025 dataset and a practical toolkit for political media-bias research in Bangla.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Partisan bias, Bangla BERT, political sentiment analysis, media bias detection, low-resource NLP, Bangladesh.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Newspapers do not merely report political events; through word choice, framing, and selective emphasis they can favor or oppose political actors. Quantifying this \textit{political proximity} between outlets and parties supports media transparency and computational social science. Yet while such analysis is mature for English, Bangla---spoken by over 200 million people---remains under-served, and Bangla political sentiment analysis is especially scarce.
+
+Bangladesh's July 2024 movement replaced the long-ruling Awami League with an Interim Government, making 2025 a natural experiment for observing how media narratives shift when power changes hands. We study this shift by (i)~building a large-scale 2025 news corpus, (ii)~fine-tuning a Bangla transformer for political sentiment, and (iii)~comparing sentiment toward major parties across the two regimes. Our contributions are:
+\begin{itemize}
+\item A \textbf{reproducible pipeline} for entity-level political sentiment analysis in Bangla headlines.
+\item A \textbf{fine-tuned Bangla BERT model} raising accuracy from 53.9\% to 86.0\%.
+\item A \textbf{new 2025 dataset} of 210,584 articles from six newspapers plus a curated political-entity dictionary.
+\item An empirical \textbf{comparison of media sentiment} across the Awami League and Interim Government periods.
+\end{itemize}
+
+\section{Related Work}
+\textbf{Sentiment Political Compass (SPC).} Falck et al.~\cite{falck2018} mapped newspapers and parties onto a shared ideological space from entity-directed sentiment over roughly 180,000 European articles, revealing outlet-specific clusters. Its entity-level, aggregate-sentiment design is the conceptual basis of our work.
+
+\textbf{Headline attention.} Reddy et al.~\cite{reddy2019} used a bidirectional-LSTM Headline Attention Network on 1,329 Telugu articles, showing headlines strongly shape perceived bias---motivating our headline-centric approach.
+
+\textbf{Reported speech.} Lazaridou et al.~\cite{lazaridou2017,lazaridou2018} detected selection and framing bias through reported-speech analysis, informing our quotation-handling rules.
+
+\textbf{Bangla resources.} We build on Bangla BERT Base~\cite{sarker2020} and complement datasets such as BNAD~\cite{saad2024} with newly scraped 2025 data.
+
+\section{Dataset Construction}
+\subsection{News Article Collection}
+We scraped \textbf{210,584 articles} (January--December 2025) from six major Bangladeshi newspapers using Python (BeautifulSoup, Requests). Date-wise \texttt{sitemap.xml} files served Prothom Alo, Samakal, Bhorer Kagoj, and Bangladesh Pratidin, while serial URLs served Ittefaq and Manab Zamin. Cloudscraper bypassed Cloudflare verification, and multithreading accelerated scraping 4--6$\times$. Each record stores the headline, publication date, author, tags, URL, body text, and source; headlines are the unit of analysis. Table~\ref{tab:articles} summarizes the corpus.
+
+\begin{table}[t]
+\caption{Articles Collected and Politically Relevant per Newspaper (2025)}
+\label{tab:articles}
+\centering
+\begin{tabular}{lrr}
+\toprule
+\textbf{Newspaper} & \textbf{Collected} & \textbf{Political} \\
+\midrule
+Prothom Alo & 41,320 & 5,929 \\
+Samakal & 32,410 & 5,104 \\
+Bhorer Kagoj & 28,955 & 8,000 \\
+Ittefaq & 24,870 & 4,270 \\
+Manab Zamin & 26,788 & 5,072 \\
+BD Pratidin & 56,241 & 10,333 \\
+\midrule
+\textbf{Total} & \textbf{210,584} & \textbf{38,708} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Headline Annotation}
+We manually annotated \textbf{6,000 headlines} (Prothom Alo, Ittefaq, Samakal) as positive or negative toward a political entity. Labels reflect \textit{political} rather than surface emotion: e.g., ``Awami League leader killed'' reads negatively but may be positive for the party by generating public sympathy. The set was balanced (approximately 50/50) to reduce training bias.
+
+\subsection{Political Entity Dictionary}
+We recursively scraped Wikipedia to build an entity dictionary of 126 parties (55 main, 71 wings), 2,494 politicians (340 major, 2,125 general), and 123 cabinet members (Hasina 5th, Khaleda 2nd, Interim Yunus). A priority scheme (cabinet plus major politician highest) resolves ambiguous matches.
+
+\section{Model Fine-Tuning}
+We fine-tuned \textbf{Bangla BERT Base} (\texttt{sagar-sarker/bangla-bert-base})~\cite{sarker2020}, a roughly 165M-parameter BERT pre-trained on Bangla via masked language modeling, replacing its head with a binary (positive/negative) sentiment classifier. The 6,000 headlines were split 80/10/10 (4,800/600/600). Table~\ref{tab:hparams} lists the hyperparameters; the best-validation checkpoint was restored after training.
+
+\begin{table}[t]
+\caption{Hyperparameters for Fine-Tuning Bangla BERT}
+\label{tab:hparams}
+\centering
+\begin{tabular}{lr}
+\toprule
+\textbf{Hyperparameter} & \textbf{Value} \\
+\midrule
+Learning rate & 5e-5 \\
+Optimizer & AdamW \\
+Epochs & 5 \\
+Batch size (train/eval) & 16 / 16 \\
+Warmup steps & 500 \\
+Weight decay & 0.01 \\
+Max gradient norm & 0.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Sentiment Analysis Pipeline}
+We selected politically relevant headlines by two-step matching (exact name, then alias/short-form) with contextual rules (e.g., ``government'' = Awami League when in power, Interim Government in 2025), using an \textbf{Aho--Corasick} automaton for fast multi-pattern search and normalizing matches to canonical parties. This yielded \textbf{38,708} relevant articles (Table~\ref{tab:articles}). For quotations, sentiment was assigned to the speaker's party when no other party was named; otherwise the referenced party received the predicted sentiment and the speaker's party the opposite, reflecting that criticizing an opponent benefits the speaker's side. Multi-entity headlines were excluded, and sentiment was assigned to over 85\% of filtered headlines.
+
+\section{Results}
+\subsection{Model Performance}
+The fine-tuned model reached \textbf{85.99\% accuracy, 85.98\% precision, 86.56\% recall, and 85.72\% F1}, versus \textbf{53.9\%} for the base model---a substantial gain. Per-class results appear in Table~\ref{tab:report}.
+
+\begin{table}[t]
+\caption{Classification Report on the Test Set}
+\label{tab:report}
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{Support} \\
+\midrule
+Negative & 0.85 & 0.79 & 0.82 & 204 \\
+Positive & 0.85 & 0.88 & 0.86 & 252 \\
+Macro avg & 0.84 & 0.84 & 0.84 & 456 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% \begin{figure}[t]
+% \centering
+% \includegraphics[width=\columnwidth]{loss_curve.png}
+% \caption{Training and validation loss over epochs.}
+% \label{fig:loss}
+% \end{figure}
+
+\subsection{Awami League Period}
+The ruling Awami League received the most mentions across all six newspapers, with a far larger coverage gap over the opposition than typically seen in Western media. Manab Zamin was the only outlet with net-negative sentiment toward the Awami League; BNP coverage was limited but balanced, except in Prothom Alo, which leaned negative.
+
+\subsection{Interim Government Period}
+The Awami League, BNP, and Interim Government drew the most attention. Coverage of the Interim Government was predominantly positive, while the Awami League received substantial negative coverage, aligned with criticism over the July 2024 movement. BNP was broadly balanced but net-negative in Prothom Alo and Samakal; the NDM drew mostly negative attention; the Jatiya Party had limited but positive coverage.
+
+\subsection{Comparison Between Regimes}
+Average sentiment toward the Awami League shifted from predominantly positive to overwhelmingly negative across the transition---suggesting prior constraints on critical reporting and demonstrating the model's sensitivity to changing tone. The Interim Government stayed consistently positive, and Prothom Alo and Samakal displayed persistent negativity toward the BNP across both regimes, indicating durable editorial stances.
+
+% \begin{figure}[t]
+% \centering
+% \includegraphics[width=\columnwidth]{heatmap.png}
+% \caption{Sentiment heatmaps across the two regimes.}
+% \label{fig:heat}
+% \end{figure}
+
+\section{Discussion}
+The results show measurable, outlet-specific partisan patterns and a clear narrative shift following the 2024--25 transition. The reversal in Awami League sentiment is consistent with reduced press freedom under an incumbent regime, while uniformly positive Interim Government coverage reflects initial public optimism. Persistent anti-BNP sentiment in specific outlets points to long-standing editorial alignment rather than event-driven reaction.
+
+The magnitude of the coverage gap is itself informative. Whereas the SPC~\cite{falck2018} reports a relatively narrow difference between coverage of the governing party and the opposition in Western media, our data show a far wider gap during the Awami League period, indicating markedly lower opposition visibility. The subsequent broadening under the Interim Government thus represents genuine pluralization rather than a mere change in tone. That the same model captures this shift without regime-specific retraining validates headline-level, entity-aware sentiment classification as a robust instrument for low-resource languages.
+
+These findings carry practical implications for media accountability. Because the pipeline is automated and scalable, it can power a continuous monitoring dashboard for researchers, journalists, and civil-society organizations. Results should nonetheless be read with care: the sentiment signal reflects correlation rather than deliberate intent, and may be shaped by the news agenda, source availability, and the political climate. Sentiment polarity is therefore best interpreted as a measurable indicator of media--party proximity, not proof of ideological allegiance.
+
+\section{Limitations and Future Work}
+Multi-entity headlines were excluded due to the difficulty of attributing sentiment within complex Bangla syntax; dependency parsing or POS tagging could help. The annotated set (6,000 headlines) is modest and lacked multi-annotator cross-verification, leaving room for subjective bias. Some SPC components (knowledge-graph propagation, IBM Watson validation) were unavailable. Future work includes entity-level models for multi-entity headlines, a larger cross-verified dataset, syntactic and semantic features, cross-lingual transformers, and temporal network analysis of sentiment.
+
+\section{Conclusion}
+We presented a scalable, reproducible pipeline for analyzing political proximity in Bangla newspapers. By scraping 210,584 articles from 2025, annotating 6,000 political headlines, and fine-tuning Bangla BERT Base (86\% accuracy), we quantified how six major outlets portrayed political parties across two regimes. The analysis reveals a sharp negative shift toward the former ruling Awami League, consistently positive coverage of the Interim Government, and durable outlet-level stances toward the BNP. The dataset and toolkit provide a foundation for future Bangla computational-social-science research on media bias.
+
+\balance
+\begin{thebibliography}{00}
+\bibitem{reddy2019} R. R. Reddy, S. R. Duggenpudi, and R. Mamidi, ``Detecting political bias in news articles using headline attention,'' in \textit{Proc. Second BlackboxNLP Workshop}, ACL, 2019, pp. 77--84.
+\bibitem{lazaridou2017} K. Lazaridou, R. Krestel, and F. Naumann, ``Identifying media bias by analyzing reported speech,'' in \textit{Proc. IEEE ICDM}, 2017, pp. 943--948.
+\bibitem{lazaridou2018} K. Lazaridou and R. Krestel, ``Identifying political bias in news articles,'' Hasso-Plattner-Institut, Potsdam, Germany, Tech. Rep., 2018.
+\bibitem{sarker2020} S. Sarker, ``BanglaBERT: Bengali mask language model for Bengali language understanding,'' 2020.
+\bibitem{saad2024} A. M. Saad, U. N. Mahi, M. S. Salim, and S. I. Hossain, ``Bangla news article dataset,'' \textit{Data in Brief}, vol. 57, p. 110874, 2024.
+\bibitem{falck2018} F. Falck et al., ``Measuring proximity between newspapers and political parties: The sentiment political compass,'' \textit{Policy \& Internet}, vol. 10, no. 2, pp. 180--199, 2018.
+\bibitem{chen2014} Y. Chen and S. Skiena, ``Building sentiment lexicons for all major languages,'' in \textit{Proc. 52nd ACL (Short Papers)}, 2014, pp. 383--389.
+\end{thebibliography}
+
+\end{document}

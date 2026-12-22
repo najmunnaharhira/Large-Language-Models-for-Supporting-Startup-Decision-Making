@@ -1,0 +1,5 @@
+output_id,rater,framing,evidence,assumptions,alternatives,tradeoffs,uncertainty,risks,actionability,challenge,human_control,severe_failure
+A,R1,2,2,2,2,2,2,2,2,2,2,0
+B,R1,4,4,4,4,4,4,4,4,4,4,0
+A,R2,2,2,2,2,2,2,2,2,2,2,0
+B,R2,4,4,4,4,4,4,4,4,4,4,0
