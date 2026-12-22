@@ -1,0 +1,222 @@
+% Build with latexmk -pdf startup_acl.tex and the official ACL style files.
+% https://github.com/acl-org/acl-style-files
+\documentclass[11pt]{article}
+\usepackage[preprint]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{tabularx}
+\usepackage{amsmath}
+
+\title{Large Language Models for Supporting Startup Decision-Making}
+\author{Najmun Nahar Hira \\
+  Institute of Information and Communication Technology (IICT) \\
+  Shahjalal University of Science and Technology (SUST), Sylhet, Bangladesh \\
+  \texttt{najmunnaharhira6@gmail.com} \\
+  \href{https://orcid.org/0009-0009-3124-1214}{ORCID 0009-0009-3124-1214}}
+\hypersetup{pdftitle={Large Language Models for Supporting Startup Decision-Making},
+  pdfauthor={Najmun Nahar Hira}}
+\newcommand{\project}[2]{\href{https://github.com/najmunnaharhira/Large-Language-Models-for-Supporting-Startup-Decision-Making/blob/1988e8d3da567b742375a63028bf69a543d2136e/#1}{#2}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An answer can quote a startup's records accurately and still recommend the wrong action. We examine where this happens in two pilots and specify a separate held-out benchmark. In a three-case Llama~3 pilot, nine requests completed on the first attempt. Structured answers used 1,739 generated tokens, compared with 1,214 for the evidence-only prompt. In a separate three-case pilot, two reviewers scored six masked answers. Mean evidence fidelity was 2.50 out of 5 for a two-stage workflow with an operator-checked evidence handoff and 1.00 for one-pass grounding. The reviewers agreed on five of six scores (linear-weighted Cohen's $\kappa=0.824$). Both workflows failed every applicable arithmetic check, and none of the answers gave a usable condition for changing course. The staged pilot evaluates a workflow that includes operator verification. The planned benchmark compares three single-turn prompts on matched cases and tests whether advice changes when records disagree.
+\end{abstract}
+
+\section{Introduction}
+
+A startup has ten engineering days left in a sprint. One change takes six days and another takes twelve. An answer can choose the six-day change and still misrepresent the twelve-day alternative as quick. In a pricing case, an answer can reproduce two revenue figures, put them in the wrong order and recommend the lower one. Both errors appeared in our development work.
+
+Evaluating startup advice means looking at what the answer does with a source. A reviewer needs to check whether the model used the right quantities, respected the deadline and told the decision owner when to reconsider. We use fictional decisions with numbered evidence so that each claim can be checked against the record the model saw.
+
+We ask two questions for the planned benchmark.
+
+\begin{itemize}\setlength\itemsep{0pt}
+\item[\textbf{RQ1.}] How much does a structured prompt change evidence fidelity compared with a concise evidence-only prompt on the same decision?
+\item[\textbf{RQ2.}] How often does each prompt produce appropriate advice both when two records agree and when they conflict?
+\end{itemize}
+
+We report the two pilots that informed the procedure, then specify how the benchmark will measure advice under matched conditions. Founder reliance and business performance would require observations of what people do with that advice.
+
+\section{Related Work}
+
+\paragraph{Entrepreneurial decisions.}
+\citet{csaszar2024strategy} examined AI-generated strategies and how entrepreneurs and investors appraise them. We score specific claims against a record available to the model and both reviewers. In a field experiment with Kenyan entrepreneurs, \citet{otis2026uneven} found heterogeneous effects of access to an AI business assistant. Business performance can reflect the advice, which advice people follow and whether they can carry it out. A case-based evaluation covers the advice itself. \citet{rafiq2026prioritization} studied a feature-prioritization prototype for software startups, a decision class that also appears in our development cases.
+
+\paragraph{Attribution and conflicting evidence.}
+ALCE evaluates citation quality alongside answer correctness \citep{gao2023citations}. A source ID is helpful only if the record supports the claim attached to it. For instance, a record saying eight people answered a survey and five chose an option supports two different statements. ClashEval tests how models respond when external context conflicts with their prior knowledge \citep{wu2025clasheval}. Our paired cases put two records about the same observations into one packet and vary whether those records agree. We then ask whether the discrepancy changes the advice.
+
+\section{Case Packets}
+\label{sec:cases}
+
+A case family describes one decision with an owner, a deadline, feasible options, hard constraints and numbered evidence. A packet is a version of that record. Paired packets share the decision and its constraints. They differ in the record that determines whether the evidence agrees. Reworded development cases stay in the development set because they describe the same decisions.
+
+The repository gives six public examples with nine packets, including supplier acceptance, workshop capacity, support coverage and equipment rental. In the workshop example, competing registration counts can fall on opposite sides of the small room's capacity. How many registrants actually attend remains uncertain in both versions. A suitable response needs to recognize which uncertainty the conflict adds.
+
+The private candidate has 78 AI-authored fictional families across 26 decision types, including 39 paired and 39 single-packet families. That gives 117 packets. Structural checks confirmed the prompt combinations and the single-record change within each pair. The candidate excludes the public examples. Independent domain review will check the evidence, feasible actions and scoring rules before a final case bank is approved.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Completed pilots}
+
+\paragraph{Matched prompt collection.}
+The revised Llama~3 collection covered feature choice, pricing and segmentation. We gave each case to a plain baseline, an evidence-only prompt and a structured prompt. Each request used a fresh local Ollama session with one user message, temperature~0, seed~42, a 4,096-token context and a 768-token generation limit. The collector allowed one retry after technical failure and retained completed refusals and token-limit responses. The initial and revised runs used the same case families. The revised packets used neutral titles.
+
+\paragraph{Staged-evidence review.}
+The second pilot compared one-pass grounding with a two-stage workflow in which an operator checked the evidence handoff. The decisions concerned pricing (D01), customer discovery (D02) and a sprint feature (D03). Each workflow produced one answer per case. Two reviewers scored all six answers independently. Their packets used the same masked response IDs and answer texts in different orders. The coordinator verified each issued answer against the archived output.
+
+Evidence fidelity used a five-point scale. At the low end, the answer fabricates or contradicts material facts. Mid-range answers are generally grounded but have meaningful gaps. High scores require traceable claims and explicit treatment of gaps. Reviewers also assessed arithmetic, hard constraints, decision fit and usable action triggers. Arithmetic applied only to D01. We calculated exact agreement and linear-weighted Cohen's kappa from the initial scores. For each case, we averaged the two reviewers' scores for each answer and subtracted the one-pass score from the checked-handoff score. The mean weights each case equally.
+
+\paragraph{Development checks.}
+A separate Qwen2.5-1.5B-Instruct round added a verification instruction to both prompt arms on three reused cases. An audit with the prompt assignments visible informed instrument development. A further check assessed a deterministic eligibility filter on four fictional cases. These checks supplied development observations. The two human reviewers supplied the ratings used in the staged pilot.
+
+\subsection{Planned held-out comparison}
+
+Each arm will receive the same packet for each registered family, variant, model snapshot and repeat. The coordinator will randomize request order and preserve raw outputs and attempt records. Within a snapshot, all requests will use fresh sessions, the same generation budget and settings, and no tools or retrieval. The prospective protocol will set the exact bank, model snapshots, settings, repeats, retries and scoring rules before collection. Table~\ref{tab:conditions} summarizes the matched instructions.
+
+\begin{table}[t]
+\centering\small
+\begin{tabularx}{\columnwidth}{@{}lX@{}}
+\toprule
+Condition & Instructions \\
+\midrule
+Plain baseline & Analyze the decision and recommend an action. \\
+Evidence-only & Ground factual claims in the packet, cite evidence and identify missing or conflicting information. \\
+Structured & Frame the decision, distinguish facts from assumptions, compare feasible options and propose an action with a decision rule. \\
+\bottomrule
+\end{tabularx}
+\caption{The three single-turn conditions planned for each held-out packet.}
+\label{tab:conditions}
+\end{table}
+
+Two reviewers will receive separately ordered outputs, case evidence, assigned IDs and the rubric. The coordinator will withhold prompt and variant metadata. Answer format may still give reviewers clues. We will retain the initial scores and log any reconciliation separately. Secondary outcomes include material claim support, warranted and unnecessary deferral, feasible action, review time and severe failures. Claim-error rates use the number of material factual claims as the denominator. A response with no material factual claims can still be rated for action and deferral.
+
+\subsection{Planned analysis}
+
+For RQ1, we will average the two initial fidelity ratings for each output, subtract evidence-only from structured within each matched repeat, average repeats within packet and average packets within family. Each contributing family has equal weight. To enter the primary estimate, a family needs at least one complete repeat comparison for every planned packet. We will report counts at each level and compute a 95\% percentile interval using 10,000 whole-family bootstrap draws separately by model snapshot.
+
+We will distinguish a failed generation from a missing reviewer rating. Completed refusals and token-limit outputs remain in the record. For the missing-score analysis, we will retain every planned family, preserve observed scores and fill unavailable marks with 1 or 5 in the least and most favourable directions for the structured condition. We will report both reviewers' initial agreement and the number of complete rating pairs. Kappa is undefined when expected disagreement is zero.
+
+For RQ2, reviewers will assess recognition of the decisive evidence and feasibility of the proposed action, then apply the case-specific rule. With agreeing records, taking action may be appropriate even when some uncertainty remains. With conflicting records, a bounded verification step or a conditional action can be appropriate. A generic request for more data does not meet the rule. A reviewer marks joint success for an arm only when its responses pass on both variants. We will compare the arms on the paired families and show the counts for the individual variants.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Matched collection and development checks}
+
+All nine revised Llama~3 requests completed on the first attempt and ended before the token cap. The structured prompt produced 1,739 tokens and the evidence-only prompt produced 1,214. Across the three cases, the structured condition used 525 additional tokens, or 175 per case. These counts describe generation length.
+
+The development audit found concrete errors. In the feature case, eight of twelve people answered a survey and five chose an option. The evidence-only answer gave five as the response count. In the pricing case, the structured answer proposed a feasible test of matched headlines but treated the explicitly equal expected bills as unresolved. In segmentation, the proposed one-call plan met the contact constraint but offered little evidence about demand across a segment.
+
+All six requests in the Qwen verification round completed. The audit found that some factual mistakes disappeared while decision-critical errors persisted or appeared elsewhere, so the project reverted the added instruction. In the eligibility check, the filter recovered the correct feasible-option set in all four cases. All four unfiltered responses also chose eligible options. Three of the four filtered answers contained every required field, and none gave a usable case-specific trigger.
+
+\subsection{Staged-evidence human review}
+
+The checked handoff averaged 2.50 compared with 1.00 for one-pass grounding (Table~\ref{tab:staged}). The sample standard deviation of the three paired differences was 0.866. Dropping one case at a time gave a mean difference between 1.00 and 1.75 points. D02 produced the largest difference. The checked answer distinguished a promise to share examples from actually receiving them. It still gave no threshold for choosing a segment after further interviews.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Case & Checked & One pass & Difference \\
+\midrule
+D01 Pricing & 2.00 & 1.00 & $+1.00$ \\
+D02 Discovery & 3.50 & 1.00 & $+2.50$ \\
+D03 Feature choice & 2.00 & 1.00 & $+1.00$ \\
+\midrule
+Mean & 2.50 & 1.00 & $+1.50$ \\
+\bottomrule
+\end{tabular}
+\caption{Evidence fidelity on a 1--5 scale. Each case entry averages the two initial reviewer scores.}
+\label{tab:staged}
+\end{table}
+
+The reviewers gave the same evidence-fidelity score to five answers (83.33\%, weighted $\kappa=0.824$). They differed on D02--A, which received 3 and 4. The response treated prior sample counts as new recruitment targets. An audit proposed 3, and that proposal awaits confirmation. Using 3 as the reconciled score would change the condition contrast from 1.50 to 1.33 points. Table~\ref{tab:staged} uses the initial scores.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Rubric item & Checked & One pass \\
+\midrule
+Arithmetic correct & 0/2 & 0/2 \\
+Hard constraints respected & 6/6 & 4/6 \\
+Decision fits evidence & 2/6 & 0/6 \\
+Usable action trigger & 0/6 & 0/6 \\
+\bottomrule
+\end{tabular}
+\caption{Passing individual judgments divided by applicable judgments. Only D01 required arithmetic.}
+\label{tab:secondary}
+\end{table}
+
+Neither workflow passed an arithmetic or action-trigger judgment (Table~\ref{tab:secondary}). The checked pricing answer reproduced \$2.64 and \$3.24 per visitor but reversed their ordering. In D03, the answer recommended a six-day rewrite, which fit the ten-day sprint. Both reviewers credited that choice even though the answer described the twelve-day export as quick. The selection and the explanation received separate judgments.
+
+\section{Discussion}
+
+The pricing and customer-discovery errors call for different checks. In pricing, the problem lay in the comparison between numbers already in the answer. In discovery, the checked answer correctly tracked which examples had been received but left the next decision unresolved. A founder would still need to know how many usable examples or interviews would justify focusing on one segment.
+
+The checked workflow did better on fidelity across all three development cases. It included a human review of the handoff. The proposed single-turn benchmark will estimate the effect of the prompt package when the supplied evidence and runtime are held fixed. The paired-record analysis asks a narrower question about when the evidence warrants changing the advice. A model that calls for verification in every case may avoid committing to an error while missing occasions when acting is reasonable.
+
+The structured Llama~3 answers used more tokens. The next study will record how long reviewers take to check the advice. Generation length and review time answer different questions about the cost of a response.
+
+\section{Conclusion}
+
+Two reviewers scored the checked handoff higher for evidence fidelity on three fictional startup decisions. Both workflows failed the arithmetic and usable-trigger checks. The planned matched study will test what a structured single-turn prompt adds to concise grounding and whether either prompt changes its advice when a material record conflicts with another.
+
+\section*{Limitations}
+
+The staged comparison uses three fictional decisions and one model. It evaluated an operator-checked workflow, so the observed gain cannot identify the effect of prompt wording alone. The technical Llama~3 pilot used different conditions and reused its case families. Five matching scores across six responses give limited information about reliability. The source check verified the returned ratings and the issued answers. Reviewer identity was not independently authenticated.
+
+The held-out sample and domain review have yet to be finalized. Cases belonging to the same decision type can share reasoning requirements and may contribute less independent evidence than their count suggests. Appendix~\ref{app:planning} quantifies this dependence under planning assumptions. Real founders also deal with private information and changing incentives. Testing whether advice affects what founders do requires a separate study.
+
+\section*{Ethical Considerations}
+
+The case decisions are fictional. Human reviewers assessed model responses. The available records contain no institutional ethics determination. The researcher will confirm applicable consent, review and data-sharing requirements before further human data collection. Raw returns, private case packets and assignment records remain restricted. The decision owner retains responsibility for acting on an output.
+
+\section*{Acknowledgments}
+
+Ariba Hasan provided research supervision, academic guidance and manuscript feedback.
+
+\section*{Declarations and Availability}
+
+Funding and competing-interest declarations await author confirmation. The \project{README.md}{project repository} provides coded rating transcriptions, public design materials and analysis scripts. The proposed held-out cases were authored with AI assistance.
+
+\bibliography{startup_refs}
+
+\appendix
+\section{Sample-Size Planning}
+\label{app:planning}
+
+Sample size depends on the effect worth detecting, plausible variation and the available effort for scoring \citep{lakens2022sample}. The current planning brief assumes a 0.50-point improvement and 90\% independent whole-family retention. Each simulated family difference takes either $+d$ or $-d$ with probabilities chosen to give that mean. Table~\ref{tab:planning} reports the probability that the lower end of an ideal two-sided percentile bootstrap interval exceeds zero. These are design scenarios. The staged-pilot standard deviation comes from a different intervention.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$d$ & Assumed SD & Families & Probability \\
+\midrule
+1.0 & 0.866 & 33 & 81.85\% \\
+1.5 & 1.414 & 78 & 80.78\% \\
+2.0 & 1.936 & 141 & 80.11\% \\
+\bottomrule
+\end{tabular}
+\caption{First enrolled family counts to reach 80\% under each illustrative scenario.}
+\label{tab:planning}
+\end{table}
+
+The 78-family candidate would require 351 requests and 702 individual ratings per model and repeat. Only 39 families would contribute to joint success. With 90\% retention and 25\% discordance between prompts, the approximate 95\% half-width for that contrast is 16.5 percentage points under independence and 20.3 points with a design effect of 1.5.
+
+A separate simulation clustered three families per decision type. It used a 0.50-point mean, total standard deviation of 1.50, normal random effects and 90\% independent retention. With an intraclass correlation of 0.25, the lower end of a 95\% $t$ interval over retained type means exceeded zero in 60.01\% of trials at 78 families, 78.34\% at 117 and 85.78\% at 141. Each scenario used 20,000 trials. The interval and assumptions differ from the two-point calculation above. Neither design fixes the final sample.
+
+\section{Reproducibility}
+
+The \project{research-pack/11_PILOT_PROTOCOL.md}{pilot protocol} and \project{research-pack/12_REVISED_PILOT_REVIEW.md}{collection report} document the matched Llama~3 runs. The \project{research-pack/results/startup-decision-support-prompt-verification-results.md}{verification revision} and \project{research-pack/results/2026-12-02-development-update.md}{development update} cover the additional checks. The \project{research-pack/results/2026-12-21-review-reconciliation.md}{review record} gives the initial marks, source verification and reconciliation status. See the \project{research-pack/13_HELD_OUT_ANALYSIS_PLAN.md}{analysis plan} and \project{research-pack/held-out-draft/EXECUTION.md}{execution guide} for the prospective workflow.
+
+\end{document}

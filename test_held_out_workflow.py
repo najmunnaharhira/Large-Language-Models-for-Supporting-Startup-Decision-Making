@@ -9,6 +9,7 @@ import analyze_decision_pairs
 import analyze_held_out
 import analyze_response_audit
 import held_out_workflow as workflow
+import render_held_out_results
 
 
 def rows(path):
@@ -119,5 +120,17 @@ class StudyWorkflowTest(unittest.TestCase):
             secondary = analyze_decision_pairs.analyze(plan, paired)["fixture"]
             self.assertEqual(secondary["complete_families"], 3)
             self.assertEqual(secondary["mean_joint_success_difference"], 1)
+            manuscript = render_held_out_results.render(study, 42, include_decisions=True)
+            self.assertIn("| 6 | 6 | 9/9 | +1.00 | [+1.00, +1.00] | [+1.00, +1.00] |", manuscript)
+            self.assertIn("100.0% across 26 double-rated outputs", manuscript)
+            self.assertIn("+100.0 percentage points across 3 complete paired families", manuscript)
+            self.assertIn("| baseline | 8 | 1 | 0 |", manuscript)
+            self.assertNotIn("P08", manuscript)
+
             with self.assertRaises(FileExistsError):
                 workflow.join(study, decisions, decisions=True)
+
+            empty = [{**row, "R1": "", "R2": ""} for row in rows(outcomes)]
+            workflow.write_rows(outcomes, (*workflow.KEY, "status", "R1", "R2"), empty)
+            with self.assertRaisesRegex(ValueError, "No complete primary case family"):
+                render_held_out_results.render(study, 42)
