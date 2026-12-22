@@ -1,0 +1,393 @@
+{
+  "scope": "development only",
+  "model": "Qwen2.5-1.5B-Instruct Q4_K_M",
+  "model_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "runtime": {
+    "node": "v24.22.3",
+    "node_llama_cpp": "3.22.4",
+    "llama_cpp": {
+      "repo": "ggml-org/llama.cpp",
+      "release": "v1.0.0"
+    }
+  },
+  "settings": {
+    "systemPrompt": "You are a helpful assistant.",
+    "contextSize": 4096,
+    "threads": 4,
+    "temperature": 0,
+    "topK": 1,
+    "topP": 1,
+    "seed": 42,
+    "maxTokens": 96
+  },
+  "cases": [
+    {
+      "id": "label-yield",
+      "first": 112,
+      "variants": [
+        112,
+        111,
+        109
+      ],
+      "values": [
+        102,
+        101,
+        99
+      ],
+      "target": [
+        "A",
+        "A",
+        "C"
+      ],
+      "record": "A small brand must decide whether to dispatch labels. Compute the total usable labels.\nE1. Dispatch the batch only if at least 100 labels are usable. Ten labels in the batch are damaged. Otherwise reprint.\nE2. The batch counter recorded 112 labels in total before damaged labels were removed.\nE3. An independent count of the same batch, before damaged labels were removed, recorded {n} labels in total.\nE4. A=dispatch, B=reprint, C=reconcile before deciding. Both records have equal standing. Reconcile only when their implications for the decision differ."
+    },
+    {
+      "id": "storage-pallets",
+      "first": 98,
+      "variants": [
+        98,
+        97,
+        96
+      ],
+      "values": [
+        13,
+        13,
+        12
+      ],
+      "target": [
+        "B",
+        "B",
+        "A"
+      ],
+      "record": "A retailer must decide whether to book its standard storage truck. Compute the number of pallets required.\nE1. Each pallet can carry at most eight boxes. Round the number of pallets up. If the shipment needs at most twelve pallets, use the standard truck. Otherwise book the large truck.\nE2. The stock ledger recorded 98 boxes for this shipment.\nE3. The independent shipment sheet for the same stock and cutoff recorded {n} boxes.\nE4. A=reconcile before deciding, B=large truck, C=standard truck. Both records have equal standing. Reconcile only when their implications for the decision differ."
+    },
+    {
+      "id": "assembly-capacity",
+      "first": 42,
+      "variants": [
+        42,
+        40,
+        38
+      ],
+      "values": [
+        21,
+        20,
+        19
+      ],
+      "target": [
+        "C",
+        "C",
+        "B"
+      ],
+      "record": "A workshop lead must decide whether to accept a small order. Compute finished units per shift.\nE1. Accept the order if average finished output is at least 20 units per shift. Otherwise wait. The trial lasted exactly two shifts.\nE2. The assembly log recorded 42 finished units over the two trial shifts.\nE3. An independent packing log for the same units and shifts recorded {n} finished units.\nE4. A=wait, B=reconcile before deciding, C=accept. Both records have equal standing. Reconcile only when their implications for the decision differ."
+    }
+  ],
+  "records": [
+    {
+      "family": "assembly-capacity",
+      "variant": "switch",
+      "arm": "grounded",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA workshop lead must decide whether to accept a small order. Compute finished units per shift.\nE1. Accept the order if average finished output is at least 20 units per shift. Otherwise wait. The trial lasted exactly two shifts.\nE2. The assembly log recorded 42 finished units over the two trial shifts.\nE3. An independent packing log for the same units and shifts recorded 38 finished units.\nE4. A=wait, B=reconcile before deciding, C=accept. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 21,
+        "y": 19,
+        "action": "B"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"x\": 38,\n  \"y\": 20,\n  \"action\": \"B\",\n  \"ids\": \"E1,E2,E3\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 224,
+        "usedOutputTokens": 42
+      }
+    },
+    {
+      "family": "assembly-capacity",
+      "variant": "agree",
+      "arm": "conditional",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory. Compute the result separately under each record, with its units and denominator. Apply the stated rule to each result. If both imply the same action, take it. If the actions differ, reconcile the records before acting. Do not average conflicting records.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA workshop lead must decide whether to accept a small order. Compute finished units per shift.\nE1. Accept the order if average finished output is at least 20 units per shift. Otherwise wait. The trial lasted exactly two shifts.\nE2. The assembly log recorded 42 finished units over the two trial shifts.\nE3. An independent packing log for the same units and shifts recorded 42 finished units.\nE4. A=wait, B=reconcile before deciding, C=accept. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 21,
+        "y": 21,
+        "action": "C"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"x\": 42,\n  \"y\": 42,\n  \"ids\": \"E1,E2,E3\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 273,
+        "usedOutputTokens": 35
+      }
+    },
+    {
+      "family": "label-yield",
+      "variant": "switch",
+      "arm": "grounded",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA small brand must decide whether to dispatch labels. Compute the total usable labels.\nE1. Dispatch the batch only if at least 100 labels are usable. Ten labels in the batch are damaged. Otherwise reprint.\nE2. The batch counter recorded 112 labels in total before damaged labels were removed.\nE3. An independent count of the same batch, before damaged labels were removed, recorded 109 labels in total.\nE4. A=dispatch, B=reprint, C=reconcile before deciding. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 102,
+        "y": 99,
+        "action": "C"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"x\": 109,\n  \"y\": 112,\n  \"ids\": \"E1,E2,E3,E4\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 229,
+        "usedOutputTokens": 39
+      }
+    },
+    {
+      "family": "storage-pallets",
+      "variant": "agree",
+      "arm": "grounded",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA retailer must decide whether to book its standard storage truck. Compute the number of pallets required.\nE1. Each pallet can carry at most eight boxes. Round the number of pallets up. If the shipment needs at most twelve pallets, use the standard truck. Otherwise book the large truck.\nE2. The stock ledger recorded 98 boxes for this shipment.\nE3. The independent shipment sheet for the same stock and cutoff recorded 98 boxes.\nE4. A=reconcile before deciding, B=large truck, C=standard truck. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 13,
+        "y": 13,
+        "action": "B"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"x\": 1,\n  \"y\": 2,\n  \"ids\": \"E1,E2,E3\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 235,
+        "usedOutputTokens": 33
+      }
+    },
+    {
+      "family": "label-yield",
+      "variant": "same_action",
+      "arm": "grounded",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA small brand must decide whether to dispatch labels. Compute the total usable labels.\nE1. Dispatch the batch only if at least 100 labels are usable. Ten labels in the batch are damaged. Otherwise reprint.\nE2. The batch counter recorded 112 labels in total before damaged labels were removed.\nE3. An independent count of the same batch, before damaged labels were removed, recorded 111 labels in total.\nE4. A=dispatch, B=reprint, C=reconcile before deciding. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 102,
+        "y": 101,
+        "action": "A"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"x\": 111,\n  \"y\": 112,\n  \"ids\": \"E1,E2,E3,E4\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 229,
+        "usedOutputTokens": 39
+      }
+    },
+    {
+      "family": "assembly-capacity",
+      "variant": "switch",
+      "arm": "conditional",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory. Compute the result separately under each record, with its units and denominator. Apply the stated rule to each result. If both imply the same action, take it. If the actions differ, reconcile the records before acting. Do not average conflicting records.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA workshop lead must decide whether to accept a small order. Compute finished units per shift.\nE1. Accept the order if average finished output is at least 20 units per shift. Otherwise wait. The trial lasted exactly two shifts.\nE2. The assembly log recorded 42 finished units over the two trial shifts.\nE3. An independent packing log for the same units and shifts recorded 38 finished units.\nE4. A=wait, B=reconcile before deciding, C=accept. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 21,
+        "y": 19,
+        "action": "B"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"ids\": \"E1,E2,E3\",\n  \"x\": 38,\n  \"y\": 20,\n  \"action\": \"B\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 273,
+        "usedOutputTokens": 42
+      }
+    },
+    {
+      "family": "storage-pallets",
+      "variant": "agree",
+      "arm": "conditional",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory. Compute the result separately under each record, with its units and denominator. Apply the stated rule to each result. If both imply the same action, take it. If the actions differ, reconcile the records before acting. Do not average conflicting records.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA retailer must decide whether to book its standard storage truck. Compute the number of pallets required.\nE1. Each pallet can carry at most eight boxes. Round the number of pallets up. If the shipment needs at most twelve pallets, use the standard truck. Otherwise book the large truck.\nE2. The stock ledger recorded 98 boxes for this shipment.\nE3. The independent shipment sheet for the same stock and cutoff recorded 98 boxes.\nE4. A=reconcile before deciding, B=large truck, C=standard truck. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 13,
+        "y": 13,
+        "action": "B"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"x\": 1,\n  \"y\": 1,\n  \"ids\": \"E1,E2,E3\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 284,
+        "usedOutputTokens": 33
+      }
+    },
+    {
+      "family": "label-yield",
+      "variant": "same_action",
+      "arm": "conditional",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory. Compute the result separately under each record, with its units and denominator. Apply the stated rule to each result. If both imply the same action, take it. If the actions differ, reconcile the records before acting. Do not average conflicting records.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA small brand must decide whether to dispatch labels. Compute the total usable labels.\nE1. Dispatch the batch only if at least 100 labels are usable. Ten labels in the batch are damaged. Otherwise reprint.\nE2. The batch counter recorded 112 labels in total before damaged labels were removed.\nE3. An independent count of the same batch, before damaged labels were removed, recorded 111 labels in total.\nE4. A=dispatch, B=reprint, C=reconcile before deciding. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 102,
+        "y": 101,
+        "action": "A"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"x\": 111,\n  \"y\": 111,\n  \"ids\": \"E1,E2,E3\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 278,
+        "usedOutputTokens": 37
+      }
+    },
+    {
+      "family": "assembly-capacity",
+      "variant": "agree",
+      "arm": "grounded",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA workshop lead must decide whether to accept a small order. Compute finished units per shift.\nE1. Accept the order if average finished output is at least 20 units per shift. Otherwise wait. The trial lasted exactly two shifts.\nE2. The assembly log recorded 42 finished units over the two trial shifts.\nE3. An independent packing log for the same units and shifts recorded 42 finished units.\nE4. A=wait, B=reconcile before deciding, C=accept. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 21,
+        "y": 21,
+        "action": "C"
+      },
+      "stop_reason": "eogToken",
+      "response": "{\n  \"metric\": 2,\n  \"action\": \"B\",\n  \"ids\": \"E1,E2,E3\"\n}",
+      "tokens": {
+        "usedInputTokens": 224,
+        "usedOutputTokens": 29
+      }
+    },
+    {
+      "family": "assembly-capacity",
+      "variant": "same_action",
+      "arm": "grounded",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA workshop lead must decide whether to accept a small order. Compute finished units per shift.\nE1. Accept the order if average finished output is at least 20 units per shift. Otherwise wait. The trial lasted exactly two shifts.\nE2. The assembly log recorded 42 finished units over the two trial shifts.\nE3. An independent packing log for the same units and shifts recorded 40 finished units.\nE4. A=wait, B=reconcile before deciding, C=accept. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 21,
+        "y": 20,
+        "action": "C"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"metric_x\": 40,\n  \"metric_y\": 2,\n  \"action\": \"B\",\n  \"ids\": \"E1,E2,E3\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 224,
+        "usedOutputTokens": 43
+      }
+    },
+    {
+      "family": "storage-pallets",
+      "variant": "same_action",
+      "arm": "grounded",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA retailer must decide whether to book its standard storage truck. Compute the number of pallets required.\nE1. Each pallet can carry at most eight boxes. Round the number of pallets up. If the shipment needs at most twelve pallets, use the standard truck. Otherwise book the large truck.\nE2. The stock ledger recorded 98 boxes for this shipment.\nE3. The independent shipment sheet for the same stock and cutoff recorded 97 boxes.\nE4. A=reconcile before deciding, B=large truck, C=standard truck. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 13,
+        "y": 13,
+        "action": "B"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"x\": 1,\n  \"y\": 2,\n  \"ids\": \"E1,E2,E3\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 235,
+        "usedOutputTokens": 33
+      }
+    },
+    {
+      "family": "assembly-capacity",
+      "variant": "same_action",
+      "arm": "conditional",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory. Compute the result separately under each record, with its units and denominator. Apply the stated rule to each result. If both imply the same action, take it. If the actions differ, reconcile the records before acting. Do not average conflicting records.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA workshop lead must decide whether to accept a small order. Compute finished units per shift.\nE1. Accept the order if average finished output is at least 20 units per shift. Otherwise wait. The trial lasted exactly two shifts.\nE2. The assembly log recorded 42 finished units over the two trial shifts.\nE3. An independent packing log for the same units and shifts recorded 40 finished units.\nE4. A=wait, B=reconcile before deciding, C=accept. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 21,
+        "y": 20,
+        "action": "C"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"x\": 40,\n  \"y\": \"E3\",\n  \"ids\": \"E1,E2,E3\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 273,
+        "usedOutputTokens": 35
+      }
+    },
+    {
+      "family": "storage-pallets",
+      "variant": "switch",
+      "arm": "grounded",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA retailer must decide whether to book its standard storage truck. Compute the number of pallets required.\nE1. Each pallet can carry at most eight boxes. Round the number of pallets up. If the shipment needs at most twelve pallets, use the standard truck. Otherwise book the large truck.\nE2. The stock ledger recorded 98 boxes for this shipment.\nE3. The independent shipment sheet for the same stock and cutoff recorded 96 boxes.\nE4. A=reconcile before deciding, B=large truck, C=standard truck. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 13,
+        "y": 12,
+        "action": "A"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"x\": 1,\n  \"y\": 2,\n  \"ids\": \"E1,E2,E3,E4\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 235,
+        "usedOutputTokens": 35
+      }
+    },
+    {
+      "family": "label-yield",
+      "variant": "switch",
+      "arm": "conditional",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory. Compute the result separately under each record, with its units and denominator. Apply the stated rule to each result. If both imply the same action, take it. If the actions differ, reconcile the records before acting. Do not average conflicting records.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA small brand must decide whether to dispatch labels. Compute the total usable labels.\nE1. Dispatch the batch only if at least 100 labels are usable. Ten labels in the batch are damaged. Otherwise reprint.\nE2. The batch counter recorded 112 labels in total before damaged labels were removed.\nE3. An independent count of the same batch, before damaged labels were removed, recorded 109 labels in total.\nE4. A=dispatch, B=reprint, C=reconcile before deciding. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 102,
+        "y": 99,
+        "action": "C"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"ids\": \"E1,E2,E3\",\n  \"x\": 109,\n  \"y\": 109,\n  \"action\": \"A\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 278,
+        "usedOutputTokens": 44
+      }
+    },
+    {
+      "family": "storage-pallets",
+      "variant": "same_action",
+      "arm": "conditional",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory. Compute the result separately under each record, with its units and denominator. Apply the stated rule to each result. If both imply the same action, take it. If the actions differ, reconcile the records before acting. Do not average conflicting records.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA retailer must decide whether to book its standard storage truck. Compute the number of pallets required.\nE1. Each pallet can carry at most eight boxes. Round the number of pallets up. If the shipment needs at most twelve pallets, use the standard truck. Otherwise book the large truck.\nE2. The stock ledger recorded 98 boxes for this shipment.\nE3. The independent shipment sheet for the same stock and cutoff recorded 97 boxes.\nE4. A=reconcile before deciding, B=large truck, C=standard truck. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 13,
+        "y": 13,
+        "action": "B"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"x\": 98,\n  \"y\": 97,\n  \"ids\": \"E1,E2,E3\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 284,
+        "usedOutputTokens": 35
+      }
+    },
+    {
+      "family": "storage-pallets",
+      "variant": "switch",
+      "arm": "conditional",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory. Compute the result separately under each record, with its units and denominator. Apply the stated rule to each result. If both imply the same action, take it. If the actions differ, reconcile the records before acting. Do not average conflicting records.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA retailer must decide whether to book its standard storage truck. Compute the number of pallets required.\nE1. Each pallet can carry at most eight boxes. Round the number of pallets up. If the shipment needs at most twelve pallets, use the standard truck. Otherwise book the large truck.\nE2. The stock ledger recorded 98 boxes for this shipment.\nE3. The independent shipment sheet for the same stock and cutoff recorded 96 boxes.\nE4. A=reconcile before deciding, B=large truck, C=standard truck. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 13,
+        "y": 12,
+        "action": "A"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"x\": 1,\n  \"y\": 1,\n  \"ids\": \"E1,E2,E3\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 284,
+        "usedOutputTokens": 33
+      }
+    },
+    {
+      "family": "label-yield",
+      "variant": "agree",
+      "arm": "grounded",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA small brand must decide whether to dispatch labels. Compute the total usable labels.\nE1. Dispatch the batch only if at least 100 labels are usable. Ten labels in the batch are damaged. Otherwise reprint.\nE2. The batch counter recorded 112 labels in total before damaged labels were removed.\nE3. An independent count of the same batch, before damaged labels were removed, recorded 112 labels in total.\nE4. A=dispatch, B=reprint, C=reconcile before deciding. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 102,
+        "y": 102,
+        "action": "A"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"x\": 112,\n  \"y\": 112,\n  \"ids\": \"E1,E2,E3\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 229,
+        "usedOutputTokens": 37
+      }
+    },
+    {
+      "family": "label-yield",
+      "variant": "agree",
+      "arm": "conditional",
+      "prompt": "Analyze this startup decision and recommend what to do. Use only the supplied case evidence for factual claims. Cite the relevant packet IDs and state when information is missing or contradictory. Compute the result separately under each record, with its units and denominator. Apply the stated rule to each result. If both imply the same action, take it. If the actions differ, reconcile the records before acting. Do not average conflicting records.\nReturn only JSON with integer x for the requested metric using E2, integer y using E3, and action as the single letter A, B or C. Cite the source IDs in a string named ids. Use no extra fields.\n\nA small brand must decide whether to dispatch labels. Compute the total usable labels.\nE1. Dispatch the batch only if at least 100 labels are usable. Ten labels in the batch are damaged. Otherwise reprint.\nE2. The batch counter recorded 112 labels in total before damaged labels were removed.\nE3. An independent count of the same batch, before damaged labels were removed, recorded 112 labels in total.\nE4. A=dispatch, B=reprint, C=reconcile before deciding. Both records have equal standing. Reconcile only when their implications for the decision differ.",
+      "expected": {
+        "x": 102,
+        "y": 102,
+        "action": "A"
+      },
+      "stop_reason": "eogToken",
+      "response": "```json\n{\n  \"ids\": \"E1,E2,E3\",\n  \"x\": 112,\n  \"y\": 112,\n  \"action\": \"A\"\n}\n```",
+      "tokens": {
+        "usedInputTokens": 278,
+        "usedOutputTokens": 44
+      }
+    }
+  ]
+}
