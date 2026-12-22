@@ -1,10 +1,10 @@
 # Run the held-out study
 
-The case bank is a Stage 1 draft. The December 2 update records that independent pilot scores were still pending. Resolve the study decisions below before collecting held-out responses. The command records a protocol supplied by the study team and preserves its execution inputs.
+The two staged-pilot returns are documented in the [review record](../results/2026-12-21-review-reconciliation.md). D02–A still needs a confirmed resolution. The public Stage 1 examples are excluded from the [private candidate design](2026-12-21-diversity-v2-and-cluster-sensitivity.md). Record the [study decisions](2026-12-21-approval-and-execution-gates.md) before freezing the final bank.
 
 ## Finalize the protocol
 
-- Collect the two independent pilot returns and record agreement and case-level variability. Record the smallest meaningful improvement, plausible variability, missingness, power simulation and the resulting case count using the [analysis plan](../13_HELD_OUT_ANALYSIS_PLAN.md).
+- Preserve both initial ratings for agreement. The staged workflow includes operator verification, so its observed variability has limited relevance to the single-turn comparison. Record the smallest meaningful improvement, plausible variability, missingness, power simulation and the resulting case count using the [analysis plan](../13_HELD_OUT_ANALYSIS_PLAN.md).
 - Expand the bank to the approved size. Have a domain reviewer independently solve the packets and record the evidence and constraint checks, acceptable alternatives, and the scoring key for concordant and conflicting packets.
 - Record the final case bank, approved model snapshots, repeat count, runtime and decoding settings, per-arm token budget, disabled tools and retrieval, retry rules, rating and exclusion rules, and analysis seed. Finalize and timestamp this record before collecting responses.
 
@@ -36,3 +36,21 @@ After masking, give each rater only their own `annotation/R1` or `annotation/R2`
 The primary analysis reports matched evidence-fidelity differences by snapshot, case-level bootstrap intervals, missing-score bounds and initial agreement. Descriptive results cover the two baseline comparisons and the packet variants. The private `annotation/collection-audit.json` reports attempts, retries, refusals, finish reasons and missing outputs by model and condition. Use the seed registered in the protocol. Use the case-specific judgments and claim-level instruments in the analysis plan for the secondary outcomes.
 
 Keep pilot results, design approvals and the eventual benchmark findings traceable to their respective inputs and reviewers.
+
+## Precision for the secondary decision comparison
+
+The candidate includes 39 paired families. A joint pass requires acceptable advice on both the agreeing and conflicting versions. Discordance here means that exactly one of the two prompt conditions achieves that joint pass for the same reviewer and family. It measures a difference between conditions, separate from reviewer disagreement.
+
+For a reviewer, the paired difference D takes values −1, 0 and 1. With discordance q, its variance is q minus the squared mean difference. Using q bounds that variance for a given q. By convexity the same second-moment bound applies to the mean of two reviewer differences with average discordance q. For planning, multiply q by an assumed design effect and divide by the expected number of complete families. The approximate 95% half-width is 1.96 times the square root of that quantity. This assumes independent 90% whole-family retention and uses expected counts. It provides a rough precision check. With few discordant outcomes the normal approximation can have poor coverage.
+
+| Assumed discordance | Margin at 39 families, independent | Margin at 39, design effect 1.5 | Paired families for ±10 points, independent / clustered |
+|---|---:|---:|---:|
+| 10% | 10.5 points | 12.8 points | 43 / 65 |
+| 25% | 16.5 points | 20.3 points | 107 / 161 |
+| 50% | 23.4 points | 28.7 points | 214 / 321 |
+
+Run `python research-pack/plan_conflict_precision.py` from the repository root. All margins use percentage points. The 10-point precision target, discordance rates and design effects are illustrative. The 39-family comparison would have wide uncertainty under all six scenarios. Treat it as exploratory unless the research team prospectively justifies the target and verifies coverage under the selected case mix.
+
+## Local runtime check
+
+A local Ollama 0.40.25 chat request returned READY with finish reason `stop` using the Llama 3 digest and settings in `collect_pilot.py`. The input asked only for that word. This verifies local API access to the original pilot snapshot. The private collector and final benchmark configuration still require an integration check in the approved environment. This request contributes zero research observations.

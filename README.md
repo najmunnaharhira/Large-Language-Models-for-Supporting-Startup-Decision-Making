@@ -13,12 +13,12 @@ The pack is designed for a thesis, dissertation, research project, or controlled
 
 ## Manuscript
 
-[Read the manuscript (PDF)](manuscript/LLM_Startup_Full_Manuscript.pdf)
+[Read the revised manuscript (PDF)](manuscript/LLM_Startup_Revised_Manuscript.pdf) | [Original manuscript (PDF)](manuscript/LLM_Startup_Full_Manuscript.pdf)
 
 **Sole Author & Researcher:** Najmun Nahar Hira  
 **Research Supervisor:** Ariba Hasan
 
-The manuscript documents the formative results and the planned held-out benchmark.
+Two reviewers scored six responses across three development cases. The checked handoff averaged 2.50 out of 5 for fidelity versus 1.00 for one-pass grounding. Both workflows failed the arithmetic and usable-trigger checks. One score awaits reconciliation. The separate held-out comparison remains prospective. See the [review record](research-pack/results/2026-12-21-review-reconciliation.md) and [planning assumptions](research-pack/held-out-draft/EXECUTION.md).
 
 ## Research aim
 
