@@ -8,6 +8,7 @@ import json
 import math
 import random
 import re
+import shutil
 import statistics
 import tempfile
 import unittest
@@ -17,6 +18,7 @@ from pathlib import Path
 import analyze_pilot
 import collect_pilot
 import pilot_test_support as support
+import review_pilot
 from workflow import FIELDS
 
 
@@ -478,6 +480,171 @@ class EqualCaseWeightProperty(unittest.TestCase):
         # shows equal case weight rather than a coincidence of the inputs.
         self.assertGreater(pooled_changes, ITERATIONS // 2,
                            f"Too few inputs separate equal case weight from pooling (seed={SEED})")
+
+
+# Property 8 writes a real batch and two rater returns in every iteration, so it runs the minimum
+# of 100 iterations to keep the suite's run time modest.
+ROUND_TRIP_ITERATIONS = 100
+
+
+def collect_chains(directory):
+    """Collect a greedy and a sampled chain of repeats 1 to 3, each repeat following the one before.
+
+    Greedy repeat 1 is the legacy fixture. The fake API gives greedy repeats 2 and 3 the same text
+    at temperature 0 and seed 42, so greedy batches hold byte-identical outputs. Sampled repeats use
+    seeds 42 to 44, so their texts differ. Returns {profile: {repeat: path}}.
+    """
+    chains = {}
+    for profile in ("greedy", "sampled"):
+        chain, prior = {}, None
+        for repeat in (1, 2, 3):
+            root = Path(directory) / f"{profile}-repeat-{repeat}"
+            if profile == "greedy" and repeat == 1:
+                prior = support.build_legacy_collection(root)
+            else:
+                prior = collect_quietly(root, profile=profile, repeat=repeat, follows=prior)
+            chain[repeat] = prior
+        chains[profile] = chain
+    return chains
+
+
+def read_batch_ids(batch_dir):
+    """Read a batch key's readable columns as the coordinator would.
+
+    Returns {OutputKey: output_id} and the list of output IDs, one per key row.
+    """
+    with (Path(batch_dir) / BATCH_KEY).open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    ids = {analyze_pilot.OutputKey(row["decoding_profile"], int(row["repeat"]), row["case"], row["arm"]):
+           row["output_id"] for row in rows}
+    return ids, [row["output_id"] for row in rows]
+
+
+def write_packet_returns(directory, batch_dir, ids, scores):
+    """Copy the batch's rater-packet/ once per rater with that rater's evidence filled in by output ID.
+
+    Each copy keeps the case packets, outputs, rubric and note sheets. The score sheets are written
+    by `write_batch_returns`, so `ids` and `scores` take its forms and None leaves a cell blank.
+    Returns the R1 and R2 return paths.
+    """
+    for rater in RATERS:
+        shutil.copytree(Path(batch_dir) / "rater-packet", Path(directory) / f"{rater}-return",
+                        ignore=shutil.ignore_patterns("ratings.csv"))
+    return write_batch_returns(directory, batch_dir, ids, scores)
+
+
+class BatchRoundTripProperty(unittest.TestCase):
+    # Situations the generated inputs must produce at least once for the property to be tested.
+    COVERAGE = ("greedy batch", "sampled batch", "identical outputs in one batch",
+                "legacy collection in batch", "batch without repeat 1", "moved copy joined",
+                "every batched collection moved", "collection outside the batch supplied",
+                "blank score", "output scored by one rater", "output scored by both raters",
+                "two or more batched collections analyzed")
+
+    def call(self, context, function, *args, **kwargs):
+        """Return `function(*args, **kwargs)`, failing with `context` when it raises."""
+        try:
+            return function(*args, **kwargs)
+        except Exception as error:
+            self.fail(f"{function.__name__} raised {error!r} ({context})")
+
+    def test_scores_written_by_output_id_read_back_unchanged(self):
+        """Feature: pilot-repeat-collection, Property 8: Batch key round trip.
+
+        A greedy and a sampled chain of three repeats are collected once, and every collection is
+        copied once under another name and parent directory. Each iteration builds a batch with
+        `review_pilot.build_batch` from a random non-empty subset of one chain in random order, with
+        a seeded `random.Random` as `rng`. Greedy batches pass `allow_identical=True`. Every batched
+        output gets an R1 and an R2 score from 1 to 5 or blank, written by output ID into one copy
+        of the batch's rater-packet/ per rater. The analyzer receives each batched collection at its
+        original path or as its copy, sometimes with collections outside the batch, in random order.
+
+        The batch key must list every batched output once, under an ID that is unique in the batch
+        and is not A, B or C. `load_batch_ratings` must return the written scores for every batched
+        output, with None for each blank, and `output_scores` the mean of R1 and R2 for every output
+        both raters scored. With two or more collections, `analyze_repeats` must accept them with the
+        returns and report the same scores.
+
+        **Validates: Requirements 6.2, 7.1, 7.2**
+        """
+        seed = SEED + 8
+        rng = random.Random(seed)
+        key = analyze_pilot.OutputKey
+        seen = set()
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            chains = collect_chains(temp / "collections")
+            moved = {profile: {repeat: Path(shutil.copytree(root, temp / "moved" / f"archived-{profile}-{repeat}"))
+                               for repeat, root in chain.items()}
+                     for profile, chain in chains.items()}
+            for iteration in range(ROUND_TRIP_ITERATIONS):
+                profile = rng.choice(sorted(chains))
+                chain = chains[profile]
+                supplied = rng.sample(sorted(chain), rng.randint(1, len(chain)))
+                rng_seed = rng.getrandbits(32)
+                context = (f"seed={seed} iteration={iteration} profile={profile} supplied={supplied} "
+                           f"rng=Random({rng_seed})")
+                batch = temp / "batches" / f"batch-{iteration}"
+                self.call(context, review_pilot.build_batch, [chain[repeat] for repeat in supplied], batch,
+                          allow_identical=profile == "greedy", rng=random.Random(rng_seed))
+
+                expected = [key(profile, repeat, case, arm)
+                            for repeat in sorted(supplied) for case in support.CASES for arm in support.ARMS]
+                ids, output_ids = self.call(context, read_batch_ids, batch)
+                self.assertEqual(len(set(output_ids)), len(output_ids),
+                                 f"Output IDs repeat within the batch ({context})")
+                self.assertEqual(set(output_ids) & {"A", "B", "C"}, set(), f"An output ID is a label ({context})")
+                self.assertEqual(len(ids), len(output_ids), f"The key lists an output twice ({context})")
+                self.assertEqual(set(ids), set(expected), f"The key does not list the batched outputs ({context})")
+
+                blank_rate = rng.choice((0.0, 0.2, 0.5))
+                scores = {output: {rater: None if rng.random() < blank_rate else rng.randint(1, 5)
+                                   for rater in RATERS}
+                          for output in expected}
+                returns = self.call(context, write_packet_returns, temp / "returns" / f"batch-{iteration}",
+                                    batch, ids, scores)
+
+                # True marks a collection given to the analyzer as its moved copy.
+                given = {(profile, repeat): rng.random() < 0.5 for repeat in supplied}
+                others = [(p, r) for p in sorted(chains) for r in sorted(chains[p]) if (p, r) not in given]
+                given.update((other, rng.random() < 0.5) for other in rng.sample(others, rng.randint(0, 2)))
+                collections = [(moved if is_moved else chains)[p][r] for (p, r), is_moved in given.items()]
+                rng.shuffle(collections)
+                context += f" blank_rate={blank_rate} analyzer={[path.name for path in collections]}"
+
+                loaded = self.call(context, analyze_pilot.load_batch_ratings, batch, *returns, collections)
+                self.assertEqual(loaded, scores, f"Scores read back differ from the scores written ({context})")
+                means = {output: (pair["R1"] + pair["R2"]) / 2 for output, pair in scores.items()
+                         if None not in pair.values()}
+                self.assertEqual(analyze_pilot.output_scores(loaded), means,
+                                 f"Output scores are not the mean of the two raters' scores ({context})")
+                if len(collections) >= 2:
+                    analysis = self.call(context, analyze_pilot.analyze_repeats, collections,
+                                         batch_sources=[(batch, *returns)])
+                    self.assertEqual(len(analysis["collections"]), len(collections),
+                                     f"analyze_repeats left out a collection ({context})")
+                    reported = {output: pair for result in analysis["profiles"].values()
+                                for output, pair in result["ratings"].items()}
+                    self.assertEqual(reported, scores, f"analyze_repeats reports other scores ({context})")
+
+                pairs = [tuple(pair.values()) for pair in scores.values()]
+                hits = {
+                    "greedy batch": profile == "greedy",
+                    "sampled batch": profile == "sampled",
+                    "identical outputs in one batch": profile == "greedy" and len(supplied) >= 2,
+                    "legacy collection in batch": profile == "greedy" and 1 in supplied,
+                    "batch without repeat 1": 1 not in supplied,
+                    "moved copy joined": any(given[profile, repeat] for repeat in supplied),
+                    "every batched collection moved": all(given[profile, repeat] for repeat in supplied),
+                    "collection outside the batch supplied": len(given) > len(supplied),
+                    "blank score": any(None in pair for pair in pairs),
+                    "output scored by one rater": any(pair.count(None) == 1 for pair in pairs),
+                    "output scored by both raters": bool(means),
+                    "two or more batched collections analyzed": len(supplied) >= 2,
+                }
+                seen.update(name for name, hit in hits.items() if hit)
+        missing = [name for name in self.COVERAGE if name not in seen]
+        self.assertEqual(missing, [], f"seed={seed}: no generated input produced {missing}")
 
 
 if __name__ == "__main__":

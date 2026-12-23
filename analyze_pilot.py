@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -582,12 +583,404 @@ def summarize(root, packets=None):
     return "\n".join(lines)
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("collection", type=Path)
-    parser.add_argument("--ratings", nargs=2, metavar=("R1_PACKET", "R2_PACKET"), type=Path)
-    args = parser.parse_args()
+COMPARISON_ARMS = ("structured", "evidence-only")
+# Report name and load_collection field of each summed cost.
+COST_FIELDS = (("prompt_tokens", "prompt_eval_count"), ("output_tokens", "eval_count"),
+               ("seconds", "seconds"))
+
+
+def repeat_costs(collections):
+    """Per-condition request costs for each decoding profile and repeat (7.12).
+
+    `collections` holds paths or `load_collection` results with distinct profile
+    and repeat pairs, as `planned_outputs` requires. For each profile, repeat and
+    arm the values add up over the cases: `attempts` counts attempt records and
+    `completed` the outputs with a completed response. Prompt tokens, output
+    tokens and seconds add up over completed responses, and `reported` counts the
+    completed responses that report each value, so a response without one stays
+    visible instead of silently lowering the sum. Returns::
+
+        {profile: {repeat: {arm: {"attempts": int, "completed": int,
+                                  "prompt_tokens": int, "output_tokens": int, "seconds": float,
+                                  "reported": {"prompt_tokens": int, "output_tokens": int,
+                                               "seconds": int}}}}}
+    """
+    costs = {}
+    for collection in collections:
+        info = _as_collection(collection)
+        by_arm = {arm: {"attempts": 0, "completed": 0, "prompt_tokens": 0, "output_tokens": 0,
+                        "seconds": 0.0, "reported": {name: 0 for name, _ in COST_FIELDS}}
+                  for arm in ARMS}
+        for case in CASES:
+            arms = info["cases"].get(case, {}).get("arms", {})
+            for arm, entry in by_arm.items():
+                found = arms.get(arm)
+                if found is None:
+                    continue
+                entry["attempts"] += found["attempts"]
+                if not found["completed"]:
+                    continue
+                entry["completed"] += 1
+                for name, field in COST_FIELDS:
+                    if found[field] is not None:
+                        entry[name] += found[field]
+                        entry["reported"][name] += 1
+        costs.setdefault(info["decoding_profile"], {})[info["repeat"]] = by_arm
+    return {profile: dict(sorted(repeats.items())) for profile, repeats in sorted(costs.items())}
+
+
+def identical_outputs(collections):
+    """Outputs whose text repeats an earlier supplied repeat of the same profile, case and arm (3.4).
+
+    An output counts as byte-identical when its SHA-256 from `load_collection`
+    equals the SHA-256 of the output for the same decoding profile, case and arm
+    in an earlier repeat among `collections`. Outputs without a completed
+    response are not compared, and repeats that were not supplied are not
+    consulted. Returns the later output of every such pair as a sorted list of
+    OutputKey values.
+    """
+    infos = sorted((_as_collection(collection) for collection in collections),
+                   key=lambda info: (info["decoding_profile"], info["repeat"]))
+    seen, found = {}, []
+    for info in infos:
+        for case, details in sorted(info["cases"].items()):
+            for arm, entry in sorted(details["arms"].items()):
+                digest = entry["output_sha256"]
+                if digest is None:
+                    continue
+                earlier = seen.setdefault((info["decoding_profile"], case, arm), set())
+                if digest in earlier:
+                    found.append(OutputKey(info["decoding_profile"], info["repeat"], case, arm))
+                earlier.add(digest)
+    return sorted(found, key=_order)
+
+
+def _collection_key(path):
+    """Identify a directory however its path is spelled."""
+    return os.path.normcase(str(Path(path).resolve()))
+
+
+def _collection_row(info):
+    """Provenance of one `load_collection` result for the collections table.
+
+    Times come from the status file when there is one. Otherwise they come from
+    the case manifests, and a legacy collection has none.
+    """
+    first = info["cases"][min(info["cases"])]
+    record = info["status_record"]
+    if record is not None:
+        started, finished = record.get("started"), record.get("finished")
+    else:
+        starts = [case["collection_started"] for case in info["cases"].values()]
+        ends = [case["collection_finished"] for case in info["cases"].values()]
+        started = min(starts) if None not in starts else None
+        finished = max(ends) if None not in ends else None
+    runtime = first["runtime"]
+    return {"path": info["path"], "decoding_profile": info["decoding_profile"], "repeat": info["repeat"],
+            "repeat_seed": info["repeat_seed"], "seed_source": first["seed_source"],
+            "model": info["model"], "model_digest": info["model_digest"],
+            "runtime_version": runtime.get("version") if isinstance(runtime, dict) else runtime,
+            "started": started, "finished": finished, "status": info["status"]}
+
+
+def analyze_repeats(collections, packet_sources=(), batch_sources=()):
+    """Compute the multi-repeat results as data, grouped by decoding profile, without writing any file.
+
+    `collections` holds paths or `load_collection` results, each listed once.
+    `packet_sources` holds (collection, R1 return, R2 return) triples for A/B/C
+    packets, and each such collection must be one of `collections`.
+    `batch_sources` holds (batch directory, R1 return, R2 return) triples for
+    mixed batches. One rater return may serve only one source. ValueError is
+    raised for these input errors, when one profile's collections use different
+    model snapshots, and from the loaders (unknown output ID, invalid score, one
+    return given twice, one output covered by two sources).
+
+    Each profile's values come from that profile's outputs and ratings alone,
+    so profiles never share a computation (7.11). Returns::
+
+        {"collections": [{"path", "decoding_profile", "repeat", "repeat_seed", "seed_source",
+                          "model", "model_digest", "runtime_version", "started", "finished",
+                          "status"}, ...],                  # sorted by profile and repeat
+         "profiles": {profile: {
+             "repeats": [int, ...],                         # ascending
+             "outputs": {OutputKey: bool},                  # planned_outputs, this profile
+             "ratings": {OutputKey: {"R1": int | None, "R2": int | None}},  # merged, this profile
+             "costs": {repeat: {arm: {...}}},               # repeat_costs
+             "missing": {measure: tally},                   # missing_counts
+             "agreement": {"by_repeat": {...}, "pooled": (exact, n, kappa)},  # agreement_by_repeat
+             "differences": {(case, repeat): float},        # repeat_differences
+             "cases": {case: {"mean", "n", "sd"}},          # case_summary
+             "overall": float | None,                       # overall_estimate
+             "counts": {...},                               # comparison_counts
+             "identical_outputs": [OutputKey, ...],         # identical_outputs, this profile
+             "identical_comparisons": [(case, repeat), ...],  # complete comparisons with one
+         }}}
+    """
+    infos, owners = [], {}
+    for collection in collections:
+        info = _as_collection(collection)
+        key = _collection_key(info["path"])
+        if key in owners:
+            raise ValueError(f"Collection {info['path']} is listed more than once.")
+        owners[key] = info
+        infos.append(info)
+    if not infos:
+        raise ValueError("Give at least one collection to analyze.")
+    planned = planned_outputs(infos)
+    snapshots = {}
+    for info in infos:
+        snapshots.setdefault(info["decoding_profile"], {}).setdefault(
+            (info["model"], info["model_digest"]), info["path"])
+    for profile, found in sorted(snapshots.items()):
+        if len(found) > 1:
+            raise ValueError(f"Collections of the {profile} profile use more than one model snapshot: "
+                             + "; ".join(f"{path} uses {model} {digest}"
+                                         for (model, digest), path in found.items()))
+    packet_sources, batch_sources = list(packet_sources or ()), list(batch_sources or ())
+    used = {}
+    for index, (_, r1, r2) in enumerate(packet_sources + batch_sources):
+        for packet in (r1, r2):
+            if used.setdefault(_collection_key(packet), index) != index:
+                raise ValueError(f"Rater return {packet} is supplied for more than one rating source.")
+    sources = []
+    for collection, r1, r2 in packet_sources:
+        path = collection["path"] if isinstance(collection, dict) else collection
+        info = owners.get(_collection_key(path))
+        if info is None:
+            raise ValueError(f"Packet ratings name collection {path}, which is not among the "
+                             "collections to analyze.")
+        sources.append(load_packet_ratings(info, r1, r2))
+    for batch_dir, r1, r2 in batch_sources:
+        sources.append(load_batch_ratings(batch_dir, r1, r2, infos))
+    ratings = merge_ratings(sources)
+    missing = missing_counts(planned, ratings)
+    scores = output_scores(ratings)
+    costs = repeat_costs(infos)
+    identical = identical_outputs(infos)
+    profiles = {}
+    for profile, repeats in profile_repeats(planned).items():
+        own_ratings = {key: value for key, value in ratings.items() if key.profile == profile}
+        own_scores = {key: value for key, value in scores.items() if key.profile == profile}
+        flagged = [key for key in identical if key.profile == profile]
+        flagged_set = set(flagged)
+        differences = repeat_differences(own_scores, profile, repeats)
+        summary = case_summary(differences)
+        profiles[profile] = {
+            "repeats": repeats,
+            "outputs": {key: done for key, done in planned.items() if key.profile == profile},
+            "ratings": own_ratings,
+            "costs": costs[profile],
+            "missing": missing[profile],
+            "agreement": agreement_by_repeat(own_ratings, profile, repeats),
+            "differences": differences,
+            "cases": summary,
+            "overall": overall_estimate(summary),
+            "counts": comparison_counts(differences, repeats),
+            "identical_outputs": flagged,
+            "identical_comparisons": [(case, repeat) for case, repeat in differences
+                                      if any(OutputKey(profile, repeat, case, arm) in flagged_set
+                                             for arm in COMPARISON_ARMS)],
+        }
+    rows = sorted((_collection_row(info) for info in infos),
+                  key=lambda row: (row["decoding_profile"], row["repeat"]))
+    return {"collections": rows, "profiles": profiles}
+
+
+REPEAT_INTRO = (
+    "Three synthetic case families and three prompt conditions, collected in repeats. Each decoding "
+    "profile is reported on its own, and repeats are combined only within one profile. An output's "
+    "score is the mean of the two raters' initial evidence scores. A case-repeat comparison is complete "
+    "when the structured and evidence-only outputs both have two scores, and its difference is "
+    "structured minus evidence-only. Each case mean averages that case's complete comparisons, and the "
+    "overall estimate is the unweighted mean of the case means, so every contributing case carries "
+    "equal weight. Durations cover completed requests, include model loading where applicable and "
+    "depend on local machine conditions.")
+
+
+def _join(items):
+    """Join items for prose: "1", "1 and 2", "1, 2 and 3"."""
+    items = [str(item) for item in items]
+    if len(items) < 2:
+        return "".join(items) or "none"
+    return f"{', '.join(items[:-1])} and {items[-1]}"
+
+
+def _ratio(tally):
+    return f"{tally['missing']}/{tally['planned']}"
+
+
+def _reported(entry, name, text):
+    """Mark a summed cost when some completed responses did not report it."""
+    reported, completed = entry["reported"][name], entry["completed"]
+    return text if reported == completed else f"{text} ({reported} of {completed} reported)"
+
+
+def _kappa_text(n, kappa):
+    if not n:
+        return "undefined, no rated pairs"
+    return "undefined, expected disagreement is zero" if kappa is None else f"{kappa:.3f}"
+
+
+def _render_profile(profile, result):
+    """Report lines for one decoding profile of an `analyze_repeats` result."""
+    repeats = result["repeats"]
+    lines = ["", f"## Decoding profile: {profile}", "",
+             f"{'Repeats' if len(repeats) > 1 else 'Repeat'} {_join(repeats)} of the {profile} profile. "
+             "Every result in this section uses only these repeats.",
+             "", "### Costs", "",
+             "| Repeat | Condition | Attempts | Completed | Prompt tokens reported | Output tokens "
+             "| Completed request seconds |",
+             "|---:|---|---:|---:|---:|---:|---:|"]
+    for repeat, by_arm in result["costs"].items():
+        for arm, entry in by_arm.items():
+            seconds = format(entry["seconds"], ".1f")
+            lines.append(f"| {repeat} | {arm} | {entry['attempts']} | {entry['completed']} "
+                         f"| {_reported(entry, 'prompt_tokens', str(entry['prompt_tokens']))} "
+                         f"| {_reported(entry, 'output_tokens', str(entry['output_tokens']))} "
+                         f"| {_reported(entry, 'seconds', seconds)} |")
+
+    missing = result["missing"]
+    lines.extend(["", "### Missing outputs and ratings", "",
+                  "Each cell shows missing / planned. An output without a completed response also counts "
+                  "as a missing rating for both raters.", "",
+                  "| Condition | Outputs | R1 ratings | R2 ratings |", "|---|---:|---:|---:|"])
+    for arm in ARMS:
+        lines.append(f"| {arm} | "
+                     + " | ".join(_ratio(missing[measure]["by_arm"][arm]) for measure in MISSING_MEASURES)
+                     + " |")
+    lines.append("| Total | " + " | ".join(_ratio(missing[measure]["total"]) for measure in MISSING_MEASURES)
+                 + " |")
+    notes = []
+    for measure in MISSING_MEASURES:
+        tally = missing[measure]
+        count, planned = tally["total"]["missing"], tally["total"]["planned"]
+        label = "outputs" if measure == "outputs" else f"{measure} ratings"
+        if not count:
+            continue
+        if count == planned:
+            notes.append("- No planned output has a completed response." if measure == "outputs"
+                         else f"- {label} are missing for all {planned} planned outputs.")
+        else:
+            items = (f"repeat {key.repeat} {key.case}/{key.arm}" for key in tally["missing_keys"])
+            notes.append(f"- Missing {label}: " + "; ".join(items) + ".")
+    if notes:
+        lines.extend([""] + notes)
+
+    agreement_result = result["agreement"]
+    lines.extend(["", "### Agreement on initial evidence scores", "",
+                  "Rated pairs are outputs that both raters scored. Exact agreement counts pairs with equal "
+                  "scores.", "",
+                  "| Repeat | Rated pairs | Exact agreement | Linear-weighted Cohen's kappa |",
+                  "|---|---:|---:|---:|"])
+    groups = [(str(repeat), values) for repeat, values in agreement_result["by_repeat"].items()]
+    for name, (exact, n, kappa) in groups + [("Pooled", agreement_result["pooled"])]:
+        lines.append(f"| {name} | {n} | {exact} | {_kappa_text(n, kappa)} |")
+
+    differences, summary, counts = result["differences"], result["cases"], result["counts"]
+    lines.extend(["", "### Structured minus evidence-only differences", "",
+                  "Each repeat cell is the structured output score minus the evidence-only output score, in "
+                  "rubric points. A cell is not complete when either output lacks two scores.", "",
+                  "| Case | " + " | ".join(f"Repeat {repeat}" for repeat in repeats)
+                  + " | Complete / planned | Case mean | Within-case SD |",
+                  "|---|" + "---:|" * (len(repeats) + 3)])
+    for case in CASES:
+        cells = []
+        for repeat in repeats:
+            value = differences.get((case, repeat))
+            cells.append("not complete" if value is None else f"{value:+.2f}")
+        entry, count = summary.get(case), counts["by_case"][case]
+        cells.append(f"{count['complete']}/{count['planned']}")
+        cells.append("not estimable" if entry is None else f"{entry['mean']:+.2f}")
+        cells.append("not estimable" if entry is None or entry["sd"] is None else f"{entry['sd']:.2f}")
+        lines.append(f"| {case} | " + " | ".join(cells) + " |")
+    total, cases = counts["total"], counts["cases"]
+    overall = result["overall"]
+    if overall is None:
+        estimate = (f"The overall estimate is not estimable: {cases['contributing']} of {cases['planned']} "
+                    "cases have a complete comparison.")
+    else:
+        estimate = (f"Overall estimate {overall:+.2f} rubric points, averaging the case means of "
+                    f"{cases['contributing']} of {cases['planned']} cases with equal weight.")
+    lines.extend(["", f"{total['complete']} of {total['planned']} planned case-repeat comparisons are "
+                  f"complete. {estimate}", "",
+                  f"{len(result['identical_comparisons'])} of {total['complete']} complete comparisons include "
+                  "a byte-identical output, meaning a structured or evidence-only output whose SHA-256 equals "
+                  "that of the output for the same case and condition in an earlier repeat of this profile "
+                  "among the supplied collections."])
+    return lines
+
+
+def render_repeats(analysis):
+    """Render an `analyze_repeats` result as the Markdown multi-repeat report."""
+    lines = ["# Pilot repeat analysis", "", REPEAT_INTRO, "", "## Collections", "",
+             "| Decoding profile | Repeat | Seed | Model digest | Runtime version | Started | Finished | Status |",
+             "|---|---:|---:|---|---|---|---|---|"]
+    for row in analysis["collections"]:
+        seed = row["repeat_seed"]
+        if seed is None:
+            seed = "not recorded"
+        elif row["seed_source"]:
+            seed = f"{seed} ({row['seed_source']})"
+        lines.append(f"| {row['decoding_profile']} | {row['repeat']} | {seed} | {row['model_digest']} "
+                     f"| {row['runtime_version'] or 'not recorded'} | {row['started'] or 'not recorded'} "
+                     f"| {row['finished'] or 'not recorded'} | {row['status'] or 'no status file'} |")
+    for profile, result in analysis["profiles"].items():
+        lines.extend(_render_profile(profile, result))
+    return "\n".join(lines)
+
+
+def summarize_repeats(collections, packet_sources=(), batch_sources=()):
+    """Return the Markdown multi-repeat report for `analyze_repeats` inputs, without writing any file.
+
+    Sections: collections, then for each decoding profile its costs per repeat
+    and condition, missing outputs and ratings with planned denominators,
+    agreement per repeat and pooled, and the structured minus evidence-only
+    differences with counts, case means, within-case SDs, the overall estimate
+    and the number of complete comparisons that include a byte-identical output.
+    """
+    return render_repeats(analyze_repeats(collections, packet_sources, batch_sources))
+
+
+def main(argv=None):
+    """Print the single-collection report, or the multi-repeat report.
+
+    One collection without --packet-ratings or --batch-ratings goes to the
+    unchanged `summarize`, with or without --ratings. Several collections or a
+    new ratings option go to `summarize_repeats`. Combining --ratings with
+    either is a usage error (exit status 2, as for any argparse error). Input
+    errors exit with status 1 and a one-line message.
+    """
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="One collection, with or without --ratings, gives the single-collection report. Several "
+               "collections, or --packet-ratings or --batch-ratings, give the multi-repeat report, which "
+               "reports each decoding profile separately.")
+    parser.add_argument("collections", nargs="+", type=Path, metavar="collection",
+                        help="Collection to analyze")
+    parser.add_argument("--ratings", nargs=2, metavar=("R1_PACKET", "R2_PACKET"), type=Path,
+                        help="R1 and R2 returns of the rater packet of a single collection")
+    parser.add_argument("--packet-ratings", nargs=3, action="append", type=Path,
+                        metavar=("COLLECTION", "R1", "R2"),
+                        help="R1 and R2 returns of the A/B/C rater packet of one listed collection; "
+                             "repeat the option for each rated collection")
+    parser.add_argument("--batch-ratings", nargs=3, action="append", type=Path,
+                        metavar=("BATCH_DIR", "R1", "R2"),
+                        help="R1 and R2 returns of one rating batch built with review_pilot.py --batch; "
+                             "repeat the option for each batch")
+    args = parser.parse_args(argv)
+    packet_sources, batch_sources = args.packet_ratings or [], args.batch_ratings or []
+    repeats_mode = len(args.collections) > 1 or bool(packet_sources or batch_sources)
+    if repeats_mode and args.ratings is not None:
+        parser.error("--ratings applies to a single collection; in multi-repeat mode give "
+                     "--packet-ratings COLLECTION R1 R2 instead")
     try:
-        print(summarize(args.collection, args.ratings))
+        if repeats_mode:
+            print(summarize_repeats(args.collections, packet_sources, batch_sources))
+        else:
+            print(summarize(args.collections[0], args.ratings))
     except (OSError, ValueError, KeyError) as error:
         parser.exit(1, f"Pilot analysis error: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

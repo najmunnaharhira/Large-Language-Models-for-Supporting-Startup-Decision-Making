@@ -517,7 +517,34 @@ def build_batch(collections, batch_dir, allow_identical=False, rng=SystemRandom(
     return batch_dir
 
 
-if __name__ == "__main__":
+def main(argv=None):
+    """Review one collection, or build one rating batch from several with --batch.
+
+    Two combinations are usage errors (exit status 2, as for any argparse error) because
+    single mode reviews one collection and only lists identical outputs: several
+    collections without --batch, and --allow-identical without --batch.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("run_dir", type=Path)
-    review(parser.parse_args().run_dir)
+    parser.add_argument("collections", nargs="+", type=Path, metavar="collection",
+                        help="Collection to verify. Without --batch, give one collection; its "
+                             "review and rater-packet/ are written inside it")
+    parser.add_argument("--batch", type=Path, default=None, metavar="DIR",
+                        help="New directory for one masked rating batch of all given collections")
+    parser.add_argument("--allow-identical", action="store_true",
+                        help="With --batch, include outputs byte-identical to an earlier repeat")
+    args = parser.parse_args(argv)
+    if args.batch is None and len(args.collections) > 1:
+        parser.error("several collections need --batch DIR; single mode reviews one collection")
+    if args.batch is None and args.allow_identical:
+        parser.error("--allow-identical needs --batch DIR; single mode only lists identical outputs")
+    try:
+        if args.batch is None:
+            review(args.collections[0])
+        else:
+            build_batch(args.collections, args.batch, allow_identical=args.allow_identical)
+    except (ValueError, OSError, KeyError) as error:
+        parser.exit(1, f"Pilot review error: {error}\n")
+
+
+if __name__ == "__main__":
+    main()
