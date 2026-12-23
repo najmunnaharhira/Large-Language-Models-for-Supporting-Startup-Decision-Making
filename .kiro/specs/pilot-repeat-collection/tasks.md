@@ -127,7 +127,7 @@ Extend `collect_pilot.py`, `review_pilot.py` and `analyze_pilot.py` in Python wi
     - Blank or absent scores become missing; invalid non-blank scores, unknown IDs, identical return paths and double coverage raise named errors
     - _Requirements: 7.1, 8.2, 8.5, 8.6, 8.7, 8.8_
 
-  - [-] 6.3 Write property test for the batch key round trip in `test_pilot_analyze.py`
+  - [~] 6.3 Write property test for the batch key round trip in `test_pilot_analyze.py`
     - **Property 8: Batch key round trip**
     - **Validates: Requirements 6.2, 7.1, 7.2**
 
@@ -145,7 +145,7 @@ Extend `collect_pilot.py`, `review_pilot.py` and `analyze_pilot.py` in Python wi
     - **Property 9: Aggregation gives equal case weight**
     - **Validates: Requirements 7.3, 7.4, 7.5, 7.7**
 
-  - [-] 6.7 Write property test for missing-data accounting in `test_pilot_analyze.py`
+  - [ ] 6.7 Write property test for missing-data accounting in `test_pilot_analyze.py`
     - **Property 10: Missing data is counted, not dropped**
     - **Validates: Requirements 7.6, 8.1, 8.2, 8.3, 8.4**
 
@@ -172,7 +172,7 @@ Extend `collect_pilot.py`, `review_pilot.py` and `analyze_pilot.py` in Python wi
     - **Validates: Requirements 5.5**
 
 - [ ] 7. Update documentation
-  - [-] 7.1 Update `research-pack/11_PILOT_PROTOCOL.md`
+  - [~] 7.1 Update `research-pack/11_PILOT_PROTOCOL.md`
     - Add a "Repeat collection" section with the collector, batch review and multi-repeat analysis commands and their arguments
     - State the chosen decoding profile, why temperature 0 reproduces text, the identical check and how the existing greedy repeat 1 and its returns are analyzed
     - _Requirements: 11.1, 11.2_
