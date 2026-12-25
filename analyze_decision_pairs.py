@@ -14,10 +14,10 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import mean
 
-from analyze_held_out import ARMS, read_index
+from analyze_held_out import ARMS, interval, read_index
 
 
-def analyze(plan_path, ratings_path):
+def analyze(plan_path, ratings_path, seed=42):
     plan = read_index(plan_path, ("variant",))
     ratings = read_index(ratings_path, ("R1", "R2"))
     variants = defaultdict(dict)
@@ -54,7 +54,7 @@ def analyze(plan_path, ratings_path):
         if set(pair) != {"concordant", "conflicting"}:
             raise ValueError(f"Incomplete variant pair at {model}/{case}/{repeat}/{arm}")
         report = by_model.setdefault(model, {"variant_rater_counts": {}, "families": {}})
-        both = []
+        both, lower, upper = [], [], []
         for rater in ("R1", "R2"):
             individual = []
             for variant, key in pair.items():
@@ -68,25 +68,39 @@ def analyze(plan_path, ratings_path):
                     counts["rated"] += 1
                     counts["pass"] += int(value)
                     individual.append(int(value))
+            # A single failure fixes the joint outcome even with the other variant missing.
+            lower.append(int(individual == [1, 1]))
+            upper.append(int(0 not in individual))
             if len(individual) == 2:
                 both.append(min(individual))
-        repeats[model, case, repeat][arm] = mean(both) if len(both) == 2 else None
+        repeats[model, case, repeat][arm] = (
+            mean(both) if len(both) == 2 else None, mean(lower), mean(upper))
 
     for (model, case, repeat), arms in repeats.items():
         if arms.keys() != ARMS:
             raise ValueError(f"Missing registered condition at {model}/{case}/{repeat}")
         family = by_model[model]["families"].setdefault(case, {"planned_repeats": 0, "differences": []})
         family["planned_repeats"] += 1
-        if arms["structured"] is not None and arms["evidence-only"] is not None:
-            family["differences"].append(arms["structured"] - arms["evidence-only"])
+        structured, evidence = arms["structured"], arms["evidence-only"]
+        family.setdefault("bounds", []).append((structured[1] - evidence[2], structured[2] - evidence[1]))
+        if structured[0] is not None and evidence[0] is not None:
+            family["differences"].append(structured[0] - evidence[0])
     for report in by_model.values():
         estimates = []
         for family in report["families"].values():
+            family["missing_score_bounds"] = [mean(col) for col in zip(*family.pop("bounds"))]
             diffs = family.pop("differences")
             family["complete_repeats"] = len(diffs)
             family["difference"] = mean(diffs) if diffs else None
             if diffs:
                 estimates.append(family["difference"])
+        families = list(report["families"].values())
+        report["planned_families"] = len(families)
+        report["missing_score_bounds"] = [
+            mean(f["missing_score_bounds"][i] for f in families) for i in (0, 1)]
+        report["bootstrap_95"] = interval(estimates, seed)
+        report["seed"] = seed
+        report["bootstrap_draws"] = 10000 if len(estimates) >= 2 else 0
         report["complete_families"] = len(estimates)
         report["mean_joint_success_difference"] = mean(estimates) if estimates else None
     return by_model
@@ -96,8 +110,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan", type=Path)
     parser.add_argument("ratings", type=Path)
+    parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
     try:
-        print(json.dumps(analyze(args.plan, args.ratings), indent=2))
+        print(json.dumps(analyze(args.plan, args.ratings, args.seed), indent=2))
     except (ValueError, OSError) as error:
         parser.exit(1, f"{error}\n")

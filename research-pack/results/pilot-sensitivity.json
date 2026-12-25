@@ -1,0 +1,24 @@
+{
+  "scope": "Formative DD-PE-003 only. Hypothetical resolutions do not change initial ratings.",
+  "exact_agreements": 5,
+  "responses": 6,
+  "case_differences": {
+    "D01": 1,
+    "D02": 2.5,
+    "D03": 1
+  },
+  "mean_difference": 1.5,
+  "by_reviewer": {
+    "R1": 1.3333333333333333,
+    "R2": 1.6666666666666667
+  },
+  "leave_one_case_out": {
+    "D01": 1.75,
+    "D02": 1,
+    "D03": 1.75
+  },
+  "hypothetical_D02_A": {
+    "3": 1.3333333333333333,
+    "4": 1.6666666666666667
+  }
+}
