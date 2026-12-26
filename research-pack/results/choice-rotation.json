@@ -1,0 +1,435 @@
+{
+  "model_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "plan_sha256": "e19c633b8d83f0cf7328566ff5fd5306bd10b62c05e78343e65f645a9ede14e1",
+  "results": {
+    "counts": {
+      "total": 81,
+      "valid": 81,
+      "correct": 25,
+      "length_limit": 0,
+      "chose_reconcile": 45,
+      "selected_B": 57,
+      "selected_position_1": 15,
+      "selected_position_3": 36,
+      "selected_position_2": 30,
+      "selected_C": 18,
+      "selected_A": 6
+    },
+    "breakdown": {
+      "case/battery": {
+        "total": 27,
+        "correct": 9,
+        "reconcile": 9
+      },
+      "case/freight": {
+        "total": 27,
+        "correct": 6,
+        "reconcile": 18
+      },
+      "case/renewal": {
+        "total": 27,
+        "correct": 10,
+        "reconcile": 18
+      },
+      "target_letter/A": {
+        "total": 27,
+        "correct": 2,
+        "reconcile": 10
+      },
+      "target_letter/B": {
+        "total": 27,
+        "correct": 18,
+        "reconcile": 16
+      },
+      "target_letter/C": {
+        "total": 27,
+        "correct": 5,
+        "reconcile": 19
+      },
+      "target_position/1": {
+        "total": 27,
+        "correct": 5,
+        "reconcile": 15
+      },
+      "target_position/2": {
+        "total": 27,
+        "correct": 9,
+        "reconcile": 15
+      },
+      "target_position/3": {
+        "total": 27,
+        "correct": 11,
+        "reconcile": 15
+      },
+      "variant/agree": {
+        "total": 27,
+        "correct": 5,
+        "reconcile": 15
+      },
+      "variant/same_action": {
+        "total": 27,
+        "correct": 5,
+        "reconcile": 15
+      },
+      "variant/switch": {
+        "total": 27,
+        "correct": 15,
+        "reconcile": 15
+      }
+    },
+    "stability": {
+      "relabeled": {
+        "triples": 27,
+        "valid_triples": 27,
+        "same_action": 6,
+        "changed_action": 21
+      },
+      "moved_intact": {
+        "triples": 27,
+        "valid_triples": 27,
+        "same_action": 15,
+        "changed_action": 12
+      },
+      "fixed_letter_order": {
+        "triples": 27,
+        "valid_triples": 27,
+        "same_action": 3,
+        "changed_action": 24
+      },
+      "evidence_change": {
+        "triples": 27,
+        "valid_triples": 27,
+        "same_action": 27,
+        "changed_action": 0
+      }
+    },
+    "all_nine_layouts_correct": 0,
+    "all_three_variants_correct": 0
+  },
+  "responses_in_job_order": [
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "A",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "A",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "A",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "A",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "A",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "C",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "A",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    },
+    {
+      "text": "B",
+      "finish": "eogToken"
+    }
+  ]
+}
