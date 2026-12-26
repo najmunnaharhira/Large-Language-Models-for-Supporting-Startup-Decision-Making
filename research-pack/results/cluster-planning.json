@@ -1,0 +1,157 @@
+{
+  "scope": "Synthetic design sensitivity only",
+  "seed": 20261226,
+  "trials": 2000,
+  "draws": 1000,
+  "support": [
+    -2.5,
+    -1.5,
+    -0.5,
+    0.5,
+    1.5,
+    2.5
+  ],
+  "probabilities": [
+    0.12,
+    0.15,
+    0.23,
+    0.23,
+    0.15,
+    0.12
+  ],
+  "output_probability": 0.99,
+  "cells": [
+    {
+      "types": 26,
+      "families": 78,
+      "icc": 0,
+      "rating": 0.99,
+      "retained_singles": 36.7415,
+      "retained_pairs": 34.61,
+      "family": {
+        "retained_units": 71.3515,
+        "bias": 0.0032,
+        "coverage_95": 0.9475,
+        "null_positive": 0.0255,
+        "positive_at_half_point": 0.798
+      },
+      "equal_type": {
+        "retained_units": 25.9855,
+        "bias": 0.00313,
+        "coverage_95": 0.939,
+        "null_positive": 0.028,
+        "positive_at_half_point": 0.787
+      }
+    },
+    {
+      "types": 26,
+      "families": 78,
+      "icc": 0.25,
+      "rating": 0.99,
+      "retained_singles": 36.7415,
+      "retained_pairs": 34.61,
+      "family": {
+        "retained_units": 71.3515,
+        "bias": -0.00115,
+        "coverage_95": 0.8955,
+        "null_positive": 0.05,
+        "positive_at_half_point": 0.739
+      },
+      "equal_type": {
+        "retained_units": 25.9855,
+        "bias": -0.0016,
+        "coverage_95": 0.9345,
+        "null_positive": 0.0315,
+        "positive_at_half_point": 0.642
+      }
+    },
+    {
+      "types": 26,
+      "families": 78,
+      "icc": 0.5,
+      "rating": 0.99,
+      "retained_singles": 36.7415,
+      "retained_pairs": 34.61,
+      "family": {
+        "retained_units": 71.3515,
+        "bias": -0.00379,
+        "coverage_95": 0.8325,
+        "null_positive": 0.0855,
+        "positive_at_half_point": 0.713
+      },
+      "equal_type": {
+        "retained_units": 25.9855,
+        "bias": -0.0043,
+        "coverage_95": 0.9285,
+        "null_positive": 0.032,
+        "positive_at_half_point": 0.5355
+      }
+    },
+    {
+      "types": 26,
+      "families": 78,
+      "icc": 0.25,
+      "rating": 0.98,
+      "retained_singles": 35.2785,
+      "retained_pairs": 31.924,
+      "family": {
+        "retained_units": 67.2025,
+        "bias": -0.00196,
+        "coverage_95": 0.8965,
+        "null_positive": 0.049,
+        "positive_at_half_point": 0.7215
+      },
+      "equal_type": {
+        "retained_units": 25.9135,
+        "bias": -0.0035,
+        "coverage_95": 0.936,
+        "null_positive": 0.029,
+        "positive_at_half_point": 0.615
+      }
+    },
+    {
+      "types": 26,
+      "families": 78,
+      "icc": 0.25,
+      "rating": "selective",
+      "retained_singles": 35.4145,
+      "retained_pairs": 32.252,
+      "family": {
+        "retained_units": 67.6665,
+        "bias": 0.15029,
+        "coverage_95": 0.809,
+        "null_positive": 0.1815,
+        "positive_at_half_point": 0.9005
+      },
+      "equal_type": {
+        "retained_units": 25.8835,
+        "bias": 0.11651,
+        "coverage_95": 0.907,
+        "null_positive": 0.086,
+        "positive_at_half_point": 0.792
+      }
+    },
+    {
+      "types": 48,
+      "families": 144,
+      "icc": 0.25,
+      "rating": 0.99,
+      "retained_singles": 67.8235,
+      "retained_pairs": 63.843,
+      "family": {
+        "retained_units": 131.6665,
+        "bias": -0.00105,
+        "coverage_95": 0.8955,
+        "null_positive": 0.051,
+        "positive_at_half_point": 0.937
+      },
+      "equal_type": {
+        "retained_units": 47.972,
+        "bias": -0.00071,
+        "coverage_95": 0.94,
+        "null_positive": 0.03,
+        "positive_at_half_point": 0.884
+      }
+    }
+  ]
+}
