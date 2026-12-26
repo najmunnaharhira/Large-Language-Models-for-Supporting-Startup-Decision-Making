@@ -1,0 +1,192 @@
+{
+  "scope": "Post-hoc public development diagnostics only",
+  "row_and_column_labels": [
+    "correct",
+    "unnecessary_reconciliation",
+    "missed_reconciliation",
+    "wrong_direct_action",
+    "invalid"
+  ],
+  "contrasts": {
+    "unassisted_to_metrics": {
+      "transitions": [
+        [
+          5,
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          6,
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          4,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          7,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "matched_correctness": {
+        "planned_pairs": 27,
+        "matched_pairs": 27,
+        "used_pairs": 27,
+        "planned_families": 3,
+        "included_families": 3,
+        "reference": 0.25925925925925924,
+        "comparison": 0.18518518518518517,
+        "difference": -0.07407407407407407,
+        "transition_fractions": {
+          "0_to_0": 0.7407407407407407,
+          "0_to_1": 0,
+          "1_to_0": 0.07407407407407407,
+          "1_to_1": 0.18518518518518517
+        }
+      },
+      "leave_one_family_out": {
+        "renewal": 0.0,
+        "freight": -0.1111111111111111,
+        "battery": -0.11111111111111113
+      }
+    },
+    "metrics_to_decisions": {
+      "transitions": [
+        [
+          3,
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          6,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          6,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          8,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "matched_correctness": {
+        "planned_pairs": 27,
+        "matched_pairs": 27,
+        "used_pairs": 27,
+        "planned_families": 3,
+        "included_families": 3,
+        "reference": 0.18518518518518517,
+        "comparison": 0.18518518518518517,
+        "difference": 0.0,
+        "transition_fractions": {
+          "0_to_0": 0.7407407407407407,
+          "0_to_1": 0.07407407407407407,
+          "1_to_0": 0.07407407407407407,
+          "1_to_1": 0.1111111111111111
+        }
+      },
+      "leave_one_family_out": {
+        "renewal": -0.11111111111111113,
+        "freight": 0.0,
+        "battery": 0.11111111111111113
+      }
+    },
+    "unassisted_to_decisions": {
+      "transitions": [
+        [
+          3,
+          0,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          6,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          4,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "matched_correctness": {
+        "planned_pairs": 27,
+        "matched_pairs": 27,
+        "used_pairs": 27,
+        "planned_families": 3,
+        "included_families": 3,
+        "reference": 0.25925925925925924,
+        "comparison": 0.18518518518518517,
+        "difference": -0.07407407407407407,
+        "transition_fractions": {
+          "0_to_0": 0.6666666666666666,
+          "0_to_1": 0.07407407407407407,
+          "1_to_0": 0.14814814814814814,
+          "1_to_1": 0.1111111111111111
+        }
+      },
+      "leave_one_family_out": {
+        "renewal": -0.11111111111111113,
+        "freight": -0.1111111111111111,
+        "battery": 0.0
+      }
+    }
+  }
+}

@@ -8,6 +8,7 @@ from pathlib import Path
 import analyze_decision_pairs
 import analyze_held_out
 import analyze_response_audit
+import analyze_matched_audit
 import held_out_workflow as workflow
 import render_held_out_results
 
@@ -87,6 +88,16 @@ class StudyWorkflowTest(unittest.TestCase):
                 workflow.write_rows(folder / "audit.csv", workflow.AUDIT_FIELDS, audits)
                 workflow.write_rows(folder / "claims.csv", workflow.CLAIM_FIELDS, claims)
             report = analyze_response_audit.analyze(study, folders)["fixture"]
+            matched = analyze_matched_audit.analyze(study, folders)
+            for rater in ("R1","R2"):
+                metrics = matched["models"]["fixture"][rater]
+                self.assertEqual(metrics["minutes"]["used_pairs"], 9)
+                self.assertEqual(metrics["minutes"]["difference"], 0)
+                self.assertIsNone(metrics["unsupported_fraction"]["difference"])
+                self.assertEqual(metrics["zero_claims"]["difference"], -1)
+                self.assertEqual(metrics["decision_pass"]["transition_fractions"]["0_to_1"], 1)
+            self.assertEqual(matched["joint"]["fixture"]["gain"], 1)
+            self.assertEqual(matched["joint"]["fixture"]["loss"], 0)
             self.assertEqual(report["structured"]["R1"]["claims"]["unsupported_rate"], 0.5)
             self.assertEqual(report["structured"]["R2"]["claims"]["material"], 18)
             self.assertEqual(report["structured"]["R1"]["deferral"]["warranted"], 9)
