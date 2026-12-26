@@ -16,6 +16,9 @@ KEY = ("model_snapshot", "base_case", "packet_id", "repeat", "condition")
 def read_index(path, fields):
     with path.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream)
+        names = reader.fieldnames or []
+        if len(names) != len(set(names)):
+            raise ValueError(f"Duplicate CSV columns in {path}")
         if set(KEY + fields) - set(reader.fieldnames or ()):
             raise ValueError(f"Missing required columns in {path}")
         index = {}
@@ -90,8 +93,26 @@ def agreement_table(table):
                 linear_weighted_kappa=1 - n * observed / expected if expected else None)
 
 
+def validate_families(planned):
+    """Require one single packet or two distinct paired packets within each family."""
+    labels = {}
+    families = defaultdict(dict)
+    for (model, family, packet, _, _), row in planned.items():
+        variant = row["variant"].strip()
+        if variant not in {"concordant", "conflicting", "single"}:
+            raise ValueError(f"Unexpected variant for {model}/{family}/{packet}")
+        if labels.setdefault((model, packet), (family, variant)) != (family, variant):
+            raise ValueError(f"Inconsistent packet assignment for {model}/{packet}")
+        if families[model, family].setdefault(variant, packet) != packet:
+            raise ValueError(f"Multiple packets for {model}/{family}/{variant}")
+    for (model, family), variants in families.items():
+        if set(variants) not in ({"single"}, {"concordant", "conflicting"}):
+            raise ValueError(f"Invalid or incomplete packet family {model}/{family}")
+
+
 def analyze(plan, outcomes, seed):
     planned = read_index(plan, ("variant",))
+    validate_families(planned)
     observed = read_index(outcomes, ("status", "R1", "R2"))
     if planned.keys() != observed.keys():
         raise ValueError("Supply one outcome row for every planned arm, including missing outputs.")
@@ -104,8 +125,7 @@ def analyze(plan, outcomes, seed):
         if "pending_freeze" in (model, repeat):
             raise ValueError("Specify the frozen model snapshot and repeat.")
         variant = planned[key]["variant"].strip()
-        if not variant or packet_variants.setdefault((model, case, packet), variant) != variant:
-            raise ValueError(f"Missing or inconsistent packet variant for {key}")
+        packet_variants[model, case, packet] = variant
         status = row["status"].strip()
         if status not in {"completed", "missing_output"}:
             raise ValueError(f"Unknown outcome status for {key}")

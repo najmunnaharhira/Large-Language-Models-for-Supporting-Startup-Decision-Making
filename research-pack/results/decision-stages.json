@@ -1,0 +1,377 @@
+{
+  "model_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "plan_sha256": "3cf11befeb67da3a8f24788ce2535bb8622126045705676313ba49ab0f719d89",
+  "results": {
+    "calculation": {
+      "planned": 9,
+      "valid": 9,
+      "exact_pair": 1,
+      "rule_correct": 1,
+      "correct_action_wrong_numbers": 0,
+      "length_limit": 3,
+      "exact_with_natural_stop": 0,
+      "valid_wrong_pair": 8,
+      "wrong_action_from_valid_pair": 8
+    },
+    "calculation_by_case": {
+      "renewal": {
+        "planned": 3,
+        "valid": 3,
+        "exact_pair": 0,
+        "rule_correct": 0,
+        "correct_action_wrong_numbers": 0,
+        "length_limit": 0,
+        "exact_with_natural_stop": 0,
+        "valid_wrong_pair": 3,
+        "wrong_action_from_valid_pair": 3
+      },
+      "battery": {
+        "planned": 3,
+        "valid": 3,
+        "exact_pair": 0,
+        "rule_correct": 0,
+        "correct_action_wrong_numbers": 0,
+        "length_limit": 0,
+        "exact_with_natural_stop": 0,
+        "valid_wrong_pair": 3,
+        "wrong_action_from_valid_pair": 3
+      },
+      "freight": {
+        "planned": 3,
+        "valid": 3,
+        "exact_pair": 1,
+        "rule_correct": 1,
+        "correct_action_wrong_numbers": 0,
+        "length_limit": 3,
+        "exact_with_natural_stop": 0,
+        "valid_wrong_pair": 2,
+        "wrong_action_from_valid_pair": 2
+      }
+    },
+    "arms": {
+      "decisions": {
+        "planned": 27,
+        "valid": 27,
+        "correct": 5,
+        "length_limit": 0,
+        "switch_correct": 3,
+        "unnecessary_reconcile": 6,
+        "missed_switch": 6,
+        "agree_correct": 2,
+        "same_action_correct": 0,
+        "triples_correct": 0
+      },
+      "metrics": {
+        "planned": 27,
+        "valid": 27,
+        "correct": 5,
+        "length_limit": 0,
+        "same_action_correct": 1,
+        "unnecessary_reconcile": 6,
+        "missed_switch": 6,
+        "agree_correct": 1,
+        "switch_correct": 3,
+        "triples_correct": 0
+      },
+      "unassisted": {
+        "planned": 27,
+        "valid": 27,
+        "correct": 7,
+        "length_limit": 0,
+        "switch_correct": 5,
+        "unnecessary_reconcile": 9,
+        "missed_switch": 4,
+        "same_action_correct": 1,
+        "agree_correct": 1,
+        "triples_correct": 0
+      }
+    },
+    "transitions": {
+      "unassisted_to_metrics": [
+        [
+          20,
+          0
+        ],
+        [
+          2,
+          5
+        ]
+      ],
+      "metrics_to_decisions": [
+        [
+          20,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "unassisted_to_decisions": [
+        [
+          18,
+          2
+        ],
+        [
+          4,
+          3
+        ]
+      ]
+    }
+  },
+  "responses_in_job_order": [
+    {
+      "text": "cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "remote",
+      "finish": "eogToken"
+    },
+    {
+      "text": "remote",
+      "finish": "eogToken"
+    },
+    {
+      "text": "16, 16",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "35, 60",
+      "finish": "eogToken"
+    },
+    {
+      "text": "cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "renew",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "local",
+      "finish": "eogToken"
+    },
+    {
+      "text": "cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "remote",
+      "finish": "eogToken"
+    },
+    {
+      "text": "local",
+      "finish": "eogToken"
+    },
+    {
+      "text": "cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "430, 420",
+      "finish": "maxTokens"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "remote",
+      "finish": "eogToken"
+    },
+    {
+      "text": "24, 56",
+      "finish": "eogToken"
+    },
+    {
+      "text": "remote",
+      "finish": "eogToken"
+    },
+    {
+      "text": "remote",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "32, 30",
+      "finish": "eogToken"
+    },
+    {
+      "text": "remote",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "remote",
+      "finish": "eogToken"
+    },
+    {
+      "text": "remote",
+      "finish": "eogToken"
+    },
+    {
+      "text": "530, 530",
+      "finish": "maxTokens"
+    },
+    {
+      "text": "renew",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "430, 510",
+      "finish": "maxTokens"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "local",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "remote",
+      "finish": "eogToken"
+    },
+    {
+      "text": "cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "local",
+      "finish": "eogToken"
+    },
+    {
+      "text": "cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "57, 60",
+      "finish": "eogToken"
+    },
+    {
+      "text": "remote",
+      "finish": "eogToken"
+    },
+    {
+      "text": "remote",
+      "finish": "eogToken"
+    },
+    {
+      "text": "remote",
+      "finish": "eogToken"
+    },
+    {
+      "text": "Reconcile",
+      "finish": "eogToken"
+    },
+    {
+      "text": "cancel",
+      "finish": "eogToken"
+    },
+    {
+      "text": "remote",
+      "finish": "eogToken"
+    },
+    {
+      "text": "60, 62",
+      "finish": "eogToken"
+    }
+  ],
+  "reference_sha256": "4451772dda33309f1ec2d5237aaa8ee9334b2f89bbcd388c1bad97a484a14a86"
+}

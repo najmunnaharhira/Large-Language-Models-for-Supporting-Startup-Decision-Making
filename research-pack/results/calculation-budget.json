@@ -1,0 +1,47 @@
+{
+  "model_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "plan_sha256": "6c7c118213e9918e5d99a62813ac71accfda84475d758f6c130f3bb5774c15e4",
+  "results": {
+    "valid": 9,
+    "exact": 1,
+    "limited": 0
+  },
+  "responses_in_job_order": [
+    {
+      "text": "16, 16",
+      "finish": "eogToken"
+    },
+    {
+      "text": "35, 60",
+      "finish": "eogToken"
+    },
+    {
+      "text": "430, 420",
+      "finish": "eogToken"
+    },
+    {
+      "text": "24, 56",
+      "finish": "eogToken"
+    },
+    {
+      "text": "32, 30",
+      "finish": "eogToken"
+    },
+    {
+      "text": "530, 530",
+      "finish": "eogToken"
+    },
+    {
+      "text": "430, 510",
+      "finish": "eogToken"
+    },
+    {
+      "text": "57, 60",
+      "finish": "eogToken"
+    },
+    {
+      "text": "60, 62",
+      "finish": "eogToken"
+    }
+  ]
+}

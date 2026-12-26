@@ -27,6 +27,9 @@ VARIANTS = {"concordant", "conflicting", "single"}
 def read_rows(path, fields):
     with path.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream)
+        names = reader.fieldnames or []
+        if len(names) != len(set(names)):
+            raise ValueError(f"Duplicate CSV columns in {path}")
         if not set(fields).issubset(reader.fieldnames or ()):
             raise ValueError(f"{path} needs columns {', '.join(fields)}")
         for line, row in enumerate(reader, 2):
