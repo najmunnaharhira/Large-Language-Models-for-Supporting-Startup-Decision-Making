@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import mean
 
+from ordinal_thresholds import threshold_report
 from analyze_held_out import analyze, read_index, agreement_table
 
 
@@ -66,6 +67,7 @@ def summarize(plan, outcomes, seed=42):
                               R2_difference=estimate(lambda x, y: y),
                               opposite_directions=estimate(lambda x, y: int(x*y < 0)),
                               ordinal_fractions=directions,
+                              ordinal_thresholds=threshold_report(pairs, result["family_differences"]),
                               primary_difference=result["mean_difference"])
     return reports
 

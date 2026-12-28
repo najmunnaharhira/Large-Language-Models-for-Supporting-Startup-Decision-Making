@@ -32,3 +32,17 @@ Run `python analyze_reviewer_sensitivity.py frozen-run-list.csv outcomes.csv` on
 - Agreement uses every doubly rated output by arm, including those outside complete comparisons. Inspect the 5 by 5 table, exact agreement, linearly weighted kappa, signed reviewer gap, gaps of two or more points and missing counts. A missing output is counted separately from missing reviewer judgments. Undefined kappa remains null.
 - Each reviewer's structured minus evidence-only difference uses the same eligible families and matched repeats as the primary analysis. The average of the two reviewer estimates should recover the primary difference. Strictly opposite signs flag comparisons where averaging could conceal disagreement. Ties are separate.
 - Ordinal win, tie and loss fractions compare scores within reviewer without using the size of the score gap. Average reviewer indicators, repeats within packet, packets within family and then families. Empty samples return null. These descriptive checks preserve original marks and do not select raters, replace the primary outcome or authorize post hoc exclusions.
+
+## Sensitivity to the spacing of evidence scores
+
+The reviewer report includes `ordinal_thresholds` for each snapshot. It uses the primary matched sample and the same nested weights as the win fractions. For each threshold k from 2 through 5, compute the difference in fractions scoring at least k (structured minus evidence-only). Sum the four gaps to recover the ordinary score difference. The implementation checks this identity separately in every included family. An empty sample returns null.
+
+For any common strictly increasing scoring rule, multiply each gap by the corresponding adjacent step size and sum. Positive and negative gaps together imply the direction can reverse. If every gap is nonnegative and at least one is positive, every such scoring rule gives a positive difference. The reverse holds for nonpositive gaps. All zero gaps imply a tie. This check assumes identical scoring rules across reviewers and arms.
+
+With endpoints fixed at 1 and 5 the positive step sizes sum to 4. Concentrating nearly all of that span on one step gives limiting differences of four times the smallest and largest gaps. These limits describe scale choices and carry no sampling uncertainty information. Keep the registered equal-step estimate and report all four gaps together.
+
+### Archived formative pilot DD-PE-003
+
+Run `python -B ordinal_thresholds.py` to replay the initial R1 and R2 scores with the archived staged assignment. The three cases give six paired reviewer comparisons. Staged minus comparator gaps at thresholds 2, 3, 4 and 5 are respectively 6/6, 2/6, 1/6 and 0/6. The equal-step difference is +1.5 points. Its direction remains positive, but scoring rules can bring it arbitrarily close to 0 or 4. Most of the equal-step difference comes from crossing the lowest threshold. These three formative cases cannot establish generalization to held-out cases.
+
+Run `python -B -m unittest test_ordinal_thresholds test_reviewer_sensitivity` for the archive replay, a nonlinear scoring check across all 625 four-score combinations, and synthetic checks including a possible reversal and incomplete ratings.

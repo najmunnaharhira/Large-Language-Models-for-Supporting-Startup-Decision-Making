@@ -32,6 +32,9 @@ class ReviewerSensitivity(unittest.TestCase):
         self.assertEqual(result["R1_difference"], 1)
         self.assertEqual(result["R2_difference"], 0)
         self.assertEqual(result["primary_difference"], .5)
+        self.assertEqual(result["ordinal_thresholds"]["equal_step_difference"], .5)
+        self.assertEqual(result["ordinal_thresholds"]["strictly_increasing_direction"],
+                         "spacing_dependent")
         self.assertEqual(result["opposite_directions"], .25)
         self.assertEqual(result["ordinal_fractions"], {"win": .625, "tie": .25, "loss": .125})
         self.assertEqual(result["by_arm"]["structured"]["gaps_at_least_two"], 2)
