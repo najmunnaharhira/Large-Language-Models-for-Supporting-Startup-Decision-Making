@@ -2,6 +2,8 @@
 
 The two staged-pilot returns are documented in the [review record](../results/2026-12-21-review-reconciliation.md). D02–A still needs a confirmed resolution. The public Stage 1 examples are excluded from the [private candidate design](2026-12-21-diversity-v2-and-cluster-sensitivity.md). Record the [study decisions](2026-12-21-approval-and-execution-gates.md) before freezing the final bank.
 
+Review the [proposed V3 amendment](precollection-amendment.md) before independent review or collection.
+
 ## Finalize the protocol
 
 - Preserve both initial ratings for agreement. The staged workflow includes operator verification, so its observed variability has limited relevance to the single-turn comparison. Record the smallest meaningful improvement, plausible variability, missingness, power simulation and the resulting case count using the [analysis plan](../13_HELD_OUT_ANALYSIS_PLAN.md).
