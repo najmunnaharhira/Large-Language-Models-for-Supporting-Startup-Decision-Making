@@ -48,6 +48,8 @@ __pycache__/
 **/decision-rules.csv
 **/candidate-v3/
 **/prompt-preview.json
+*.probe.json
+**/tokenizer-resolution.json
 **/V3-quality-checks/
 **/Reviewer-practice-*/
 **/Recovered-V3/
