@@ -10,7 +10,7 @@ MODULES = (
     "test_choice_rotation", "test_decision_stages", "test_field_probe",
     "test_held_out_workflow", "test_journal_checks", "test_matched_audit",
     "test_missing_sensitivity", "test_rating_release", "test_research_quality",
-    "test_review_returns", "test_reviewer_sensitivity",
+    "test_review_returns", "test_reviewer_sensitivity", "test_study_lineage",
 )
 
 
