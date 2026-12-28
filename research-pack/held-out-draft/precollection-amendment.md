@@ -30,3 +30,20 @@ python -B check_pair_review.py BANK/run-list.csv ISSUED ORIGINAL_RETURN.csv pair
 - Preserve the 0.50-point meaningful difference, 78-family design, 26 decision types and type-level sensitivity. Only 39 families contribute paired variants before losses. Treat conflict contrasts as secondary, report uncertainty and avoid inferring equivalence from imprecision. Family format and decision type are linked. Avoid attributing between-format differences solely to format.
 
 Before execution obtain formal review of the exact final bank, scoring rules and protocol. Confirm new version-specific collector checks, reviewer capacity, documented permissions and a fresh frozen inventory. A passing software check cannot authorize collection.
+
+## Match the review archive to the frozen study
+
+Use this read-only check privately for the 117-packet candidate with one repeat and the proposed corrected model. A digest identifies specific bytes. It cannot establish who reviewed them, whether the decisions are sound, when they were made or whether permission exists.
+
+1. Keep the issued bank immutable. BANK contains run-list.csv, packets, decision-types.csv, issued/private-map.csv, issued/reviewer and the blank coordinator-pair-check.csv. Run the first command below to check structure and record a draft inventory digest. Inspect the instructions and packet text manually for clues. Only the authorized reviewer folder can be shared after clearance.
+2. Preserve the original independent return before any pair discussion. Retain all versions and re-review affected cases after revisions. Put the final accepted independent return and completed pair record in ARCHIVE as domain-return.csv and pair-review.csv. Use the exact reviewed exports of decision-rules.csv, protocol.md, rubric.md and severity.md. Check final rendered files including line endings before signing. Never replace an archived file just to resolve a mismatch.
+3. Repeat the [runtime checks](tokenizer-verification.md) with the current script. Store both reports in ARCHIVE as original.bound.probe.json and corrected.bound.probe.json. The promptSet value hashes the sorted list of individual UTF-8 prompt digests joined by LF. This permits random request order. The verifier reconstructs it from the frozen requests and rejects duplicates. Use normalized LF text as sent to the worker.
+4. Run the second command for the final candidate. Submit that version for human review. Preserve the resulting digest independently with the supervisor's decision and approved version, including the reviewed documents. The third command uses that external digest immediately before collection. Stop on discrepancies. Resolve the version history and obtain updated review for changed inputs.
+
+```sh
+python -B reconcile_review.py BANK
+python -B reconcile_review.py BANK --study STUDY --archive ARCHIVE
+python -B reconcile_review.py BANK --study STUDY --archive ARCHIVE --reference SIGNED_VERSION_SHA256
+```
+
+The final digest covers the bank index, mapping, masked packet bytes, blank form and instructions, type assignments, accepted forms, protocol and scoring files, probe reports and freeze manifest. Keep the separate freeze.json digest for [post-collection verification](../study-lineage.md). The check flags literal case identifiers in rules. Manually screen indirect clues, methodological assumptions and all proposed decisions. Review ethics documentation, runtime binaries, collector configuration and access controls separately. No command in this check collects data.

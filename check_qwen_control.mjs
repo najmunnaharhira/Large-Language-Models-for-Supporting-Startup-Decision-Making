@@ -19,6 +19,7 @@ assert.equal(new Set(prompts.map(p => p.text)).size, 351);
 for (const p of prompts) {
   assert.equal(createHash("sha256").update(p.text).digest("hex"), p.sha256);
 }
+const promptSet = createHash("sha256").update(prompts.map(p => p.sha256).sort().join("\n")).digest("hex");
 const warnings = [];
 const llama = await getLlama({gpu:false, build:"never", logLevel:"warn",
   logger(level, message) {
@@ -30,7 +31,7 @@ const llama = await getLlama({gpu:false, build:"never", logLevel:"warn",
 });
 const options = {temperature:0, seed:42, maxTokens:1400};
 const systemPrompt = "Use only the supplied case and instructions.";
-const result = {snapshot, node:process.version, backend:llama.llamaCppRelease, options,
+const result = {snapshot, promptSet, node:process.version, backend:llama.llamaCppRelease, options,
                 warnings, probes:[], context:4096};
 try {
   const model = await llama.loadModel({modelPath:resolve(file), gpuLayers:0});

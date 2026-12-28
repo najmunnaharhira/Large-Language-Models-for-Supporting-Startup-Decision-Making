@@ -50,6 +50,10 @@ __pycache__/
 **/prompt-preview.json
 *.probe.json
 **/tokenizer-resolution.json
+**/review-integrity-draft.json
+**/revision-v3-1-draft/
+**/domain-return.csv
+**/pair-review.csv
 **/V3-quality-checks/
 **/Reviewer-practice-*/
 **/Recovered-V3/
