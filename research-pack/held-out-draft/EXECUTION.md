@@ -10,6 +10,8 @@ Check [ethics and data handling](ethics-and-data-handling.md) before further rev
 
 For the secondary paired comparison, review the proposed [joint success sensitivity by decision type](../joint-type-sensitivity.md) before freeze.
 
+Consider the proposed [balanced review schedule](../rating-batches.md) before locking the reviewer procedure.
+
 ## Finalize the protocol
 
 - Preserve both initial ratings for agreement. The staged workflow includes operator verification, so its observed variability has limited relevance to the single-turn comparison. Record the smallest meaningful improvement, plausible variability, missingness, power simulation and the resulting case count using the [analysis plan](../13_HELD_OUT_ANALYSIS_PLAN.md).

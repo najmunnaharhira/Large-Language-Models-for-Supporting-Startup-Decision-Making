@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from zipfile import ZipFile
+from unittest.mock import patch
 
 from prepare_calibration import prepare, EXAMPLES
 from release_ratings import release, RATERS
@@ -62,6 +63,32 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 release(self.study, dest, practice=True, returns=invalid)
             self.assertFalse(dest.exists())
+
+    def test_optional_schedule(self):
+        dest = self.root / "scheduled"
+        with self.assertRaisesRegex(ValueError, "351 jobs"):
+            release(self.study, dest, practice=True, balanced=True)
+        self.assertFalse(dest.exists())
+
+        def order(jobs, records, rater):
+            labels = sorted(row[rater]["output_id"] for row in records.values())
+            return [(1 + i//3, label) for i, label in enumerate(reversed(labels))]
+
+        for stage, returns in (("evidence", None), ("followup", self.returns)):
+            folder = self.root/stage
+            with patch("release_ratings.masked_order", side_effect=order):
+                release(self.study, folder, practice=True, returns=returns, balanced=True)
+            for r in RATERS:
+                with ZipFile(folder/f"PRACTICE-{r}-{stage}.zip") as z:
+                    def rows(name):
+                        return list(csv.DictReader(z.read(name).decode("utf-8-sig").splitlines()))
+                    schedule = rows("schedule.csv")
+                    self.assertEqual(set(schedule[0]), {"batch", "output_id"})
+                    ids = [row["output_id"] for row in schedule]
+                    self.assertEqual(ids, [f"{r}-{i:06d}" for i in range(6,0,-1)])
+                    files = ["ratings.csv"] if returns is None else ["decisions.csv", "audit.csv"]
+                    for name in files:
+                        self.assertEqual(ids, [row["output_id"] for row in rows(name)])
 
     def test_changed_rule(self):
         rule = self.study/"annotation/R1/R1-000001/decision-rule.md"

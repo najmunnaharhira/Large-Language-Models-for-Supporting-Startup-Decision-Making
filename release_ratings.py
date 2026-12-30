@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 
 import held_out_workflow as w
+from rating_batches import masked_order
 
 RATERS = ("R1", "R2")
 
@@ -20,7 +21,7 @@ def blank(fields, labels):
     return stream.getvalue().encode("utf-8-sig")
 
 
-def release(study, destination, *, practice=False, returns=None):
+def release(study, destination, *, practice=False, returns=None, balanced=False):
     """Use a fresh private destination per release. Never publish the parent folder."""
     stage = "followup" if returns is not None else "evidence"
     prefix = "PRACTICE" if practice else "STUDY"
@@ -75,6 +76,19 @@ def release(study, destination, *, practice=False, returns=None):
             with ZipFile(folder / name, "x", ZIP_DEFLATED) as archive:
                 notice = ("PRACTICE ONLY. Fictional responses. Exclude from research estimates.\n\n"
                           if practice else "Independent study rating. Keep private.\n\n")
+                if balanced:
+                    order = masked_order(assignments, records, rater)
+                    if sorted(label for _, label in order) != labels:
+                        raise ValueError("Schedule does not match rating labels")
+                    labels = [label for _, label in order]
+                    schedule = io.StringIO(newline="")
+                    writer = csv.writer(schedule)
+                    writer.writerow(("batch", "output_id"))
+                    writer.writerows(order)
+                    archive.writestr("schedule.csv", schedule.getvalue().encode("utf-8-sig"))
+                    notice += ("Use schedule.csv in row order. Do not sort by ID. Take breaks "
+                               "within batches as needed. Keep batch boundaries even when some "
+                               "items are absent. Report deviations privately.\n\n")
                 if stage == "evidence":
                     guide = ("Read each case and response in ratings.csv order. Rate evidence fidelity "
                              "independently before discussing examples. Use 2 and 4 between anchors. "
@@ -114,5 +128,7 @@ if __name__ == "__main__":
     parser.add_argument("destination", type=Path)
     parser.add_argument("--practice", action="store_true")
     parser.add_argument("--returns", type=Path, nargs=2, metavar=("R1", "R2"))
+    parser.add_argument("--balanced-v3", action="store_true",
+                        help="Use only with the prospectively approved 351-job schedule")
     args = parser.parse_args()
-    release(args.study, args.destination, practice=args.practice, returns=args.returns)
+    release(args.study, args.destination, practice=args.practice, returns=args.returns, balanced=args.balanced_v3)
