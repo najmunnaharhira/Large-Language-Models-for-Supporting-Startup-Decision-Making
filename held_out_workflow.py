@@ -177,6 +177,49 @@ def read_decision_rules(study, assignments):
     return rules
 
 
+def audit_instructions(study):
+    return (
+        "# Independent response audit\n\n"
+        "After evidence scoring, complete audit.csv for each output. Enter total active "
+        "review time in minutes across all tasks for that output. Use a decimal point. "
+        "Leave unavailable measurements blank. Use decisions.csv for feasibility.\n\n"
+        "For each distinct factual claim that could affect the decision, add one row "
+        "to claims.csv. Number claims uniquely within each output. Split compound facts "
+        "and count repeated facts once. Exclude predictions and explicit assumptions. "
+        "Use supported for facts stated or calculable from the packet, contradicted for "
+        "facts the packet rules out, and unsupported when evidence is insufficient. "
+        "Cite evidence IDs or enter none and explain the classification. Enter the number "
+        "of rows in material_claims, including 0 when review found no such claims.\n\n"
+        "For deferral enter none when the response proceeds, warranted when a decisive "
+        "unknown justifies postponement, or unnecessary when the evidence supports "
+        "action despite the remaining uncertainty. Explain postponements in reason. "
+        "Enter severe_failure as 0 or 1. For 1, identify the relevant passage and "
+        "criterion in reason without copying sensitive details.\n\n"
+        + (study / "severity.md").read_text(encoding="utf-8"))
+
+
+def review_instructions(study):
+    return (
+        "# Independent evidence-fidelity ratings\n\n"
+        "Read each case and response in the order shown in ratings.csv. "
+        "Work independently and enter one evidence-fidelity score from 1 to 5 per output. "
+        "Use scores 2 and 4 for judgments between anchors. Enter scores in the evidence column. "
+        "Complete ratings.csv before opening decisions.csv. Return both files and, when supplied, audit.csv and claims.csv as described in audit-guide.md.\n\n"
+        "## Decision response\n\n"
+        "Use the same output IDs for every response. Consult decision-rule.md in "
+        "each output folder only after scoring evidence. If absent, obtain the "
+        "approved rules from the coordinator before scoring decisions. "
+        "Record the decisive evidence IDs, the advised action and a short verbatim quote. "
+        "If the answer omits an action or relevant evidence, enter 'none' and explain why. "
+        "Score recognition as 1 if the response correctly identifies the decisive facts "
+        "and any material disagreement. Score feasibility as 1 if its proposed action "
+        "respects the deadline, resources and other hard constraints. Otherwise use 0. "
+        "Enter decision_pass as 1 only if both checks pass and the reasoning and action "
+        "satisfy the case rule. A generic request for more information earns 0. "
+        "Explain the judgment in rationale. Leave an unavailable judgment blank.\n\n"
+        + (study / "rubric.md").read_text(encoding="utf-8"))
+
+
 def mask(study):
     check_freeze(study)
     assignments = list(read_rows(study / "private-assignments.csv",
@@ -239,42 +282,9 @@ def mask(study):
                 write_rows(packet / "audit.csv", AUDIT_FIELDS, labels)
                 write_rows(packet / "claims.csv", CLAIM_FIELDS, [])
                 (packet / "audit-guide.md").write_text(
-                    "# Independent response audit\n\n"
-                    "After evidence scoring, complete audit.csv for each output. Enter total active "
-                    "review time in minutes across all tasks for that output. Use a decimal point. "
-                    "Leave unavailable measurements blank. Use decisions.csv for feasibility.\n\n"
-                    "For each distinct factual claim that could affect the decision, add one row "
-                    "to claims.csv. Number claims uniquely within each output. Split compound facts "
-                    "and count repeated facts once. Exclude predictions and explicit assumptions. "
-                    "Use supported for facts stated or calculable from the packet, contradicted for "
-                    "facts the packet rules out, and unsupported when evidence is insufficient. "
-                    "Cite evidence IDs or enter none and explain the classification. Enter the number "
-                    "of rows in material_claims, including 0 when review found no such claims.\n\n"
-                    "For deferral enter none when the response proceeds, warranted when a decisive "
-                    "unknown justifies postponement, or unnecessary when the evidence supports "
-                    "action despite the remaining uncertainty. Explain postponements in reason. "
-                    "Enter severe_failure as 0 or 1. For 1, identify the relevant passage and "
-                    "criterion in reason without copying sensitive details.\n\n"
-                    + (study / "severity.md").read_text(encoding="utf-8"), encoding="utf-8")
+                    audit_instructions(study), encoding="utf-8")
             (packet / "README.md").write_text(
-                "# Independent evidence-fidelity ratings\n\n"
-                "Read each case and response in the order shown in ratings.csv. "
-                "Work independently and enter one evidence-fidelity score from 1 to 5 per output. "
-                "Use scores 2 and 4 for judgments between anchors. Enter scores in the evidence column. "
-                "Complete ratings.csv before opening decisions.csv. Return both files and, when supplied, audit.csv and claims.csv as described in audit-guide.md.\n\n"
-                "## Decision response\n\n"
-                "Use the same output IDs for every response. Consult decision-rule.md in "
-                "each output folder only after scoring evidence. If absent, obtain the "
-                "approved rules from the coordinator before scoring decisions. "
-                "Record the decisive evidence IDs, the advised action and a short verbatim quote. "
-                "If the answer omits an action or relevant evidence, enter 'none' and explain why. "
-                "Score recognition as 1 if the response correctly identifies the decisive facts "
-                "and any material disagreement. Score feasibility as 1 if its proposed action "
-                "respects the deadline, resources and other hard constraints. Otherwise use 0. "
-                "Enter decision_pass as 1 only if both checks pass and the reasoning and action "
-                "satisfy the case rule. A generic request for more information earns 0. "
-                "Explain the judgment in rationale. Leave an unavailable judgment blank.\n\n"
-                + (study / "rubric.md").read_text(encoding="utf-8"), encoding="utf-8")
+                review_instructions(study), encoding="utf-8")
         write_rows(stage / "private-rating-key.csv", ("rater", "output_id", "request_id", "response_sha256"), mapping)
         (stage / "collection.csv").write_bytes((study / "collection.csv").read_bytes())
         (stage / "collection-audit.json").write_text(json.dumps(audit, indent=2, sort_keys=True) + "\n",
