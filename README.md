@@ -13,6 +13,9 @@ The pack is designed for a thesis, dissertation, research project, or controlled
 
 ## Manuscript
 
+[Current V3 research draft](manuscript/startup-v3-draft.md) covers the [crossed control audit](research-pack/crossed-controls.md) and prospective study. Held-out performance remains unmeasured.
+
+
 [Read the revised manuscript (PDF)](manuscript/LLM_Startup_Revised_Manuscript.pdf) | [Original manuscript (PDF)](manuscript/LLM_Startup_Full_Manuscript.pdf)
 
 **Sole Author & Researcher:** Najmun Nahar Hira  

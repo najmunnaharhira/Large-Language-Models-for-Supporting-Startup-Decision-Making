@@ -1,0 +1,27 @@
+# Crossed arithmetic controls for discrepancy size
+
+This is a proposed extension to the [numeric cue audit](numeric-cues.md). Keep all control keys private. The original bank is unchanged. The new cells are numerical specifications, not instructions for case enrollment or model generation.
+
+For a positive reference x and threshold-crossing value y, take the absolute distance between x and the old same-side proposal c. Move this distance away from y starting at x to obtain z. Fail if z is nonpositive. Cross (x, y) and (x, z) with both the original threshold and the midpoint of x and z. Keep the comparator fixed. The two policy limits and two observation pairs create four cells.
+
+Each observation pair occurs once per label. Each threshold also occurs once per label. Thus an observation-only classifier has exactly two correct predictions per complete block. Policy-only prediction has the same constraint. A model that uses both inputs can exceed this score. Other cues, including relative distance to a threshold or unrealistic policy wording, still require investigation.
+
+## Reproduction
+
+Run the synthetic tests from the repository root.
+
+```sh
+python -B -m unittest test_crossed_controls test_numeric_cues
+```
+
+An authorized coordinator can reproduce the private diagnostic using the same inputs as the original numeric cue audit. Omit --private-key for aggregate output only.
+
+```sh
+python -B crossed_controls.py BANK POLICIES.csv CONTROLS.csv --private-key PRIVATE/crossed-control-key.json
+```
+
+The original and crossed analyses use the same relative-gap cutoff procedure with whole decision types held out. Never split a family across folds. The new balance holds by construction and offers no evidence of model improvement. The [draft paper](../manuscript/startup-v3-draft.md) describes the audit and the separate planned study.
+
+## Conditions for any later use
+
+Check units, achievable ranges, ties and rounding with a domain expert. Establish that both policies are credible and that all other constraints remain coherent. Check matched text formatting. Randomize the presentation independently of the private key, withhold labels and keep all four cells together for analysis. A missing or reweighted cell can break the guarantee. Recheck margins and report exclusions. Obtain separate approval before changing the planned bank, reviewer workload or protocol.

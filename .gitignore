@@ -44,6 +44,7 @@ __pycache__/
 **/unissued-same-side-controls.csv
 **/numeric-cue-draft.json
 **/private-control-audit/
+**/crossed-control-key.json
 **/case-review.csv
 **/Case_Review_Form.xlsx
 **/independent-solutions.csv
