@@ -1,4 +1,4 @@
-# When conflicting records change a startup decision
+# Testing whether conflicting records change startup decisions
 
 Najmun Nahar Hira
 
@@ -8,7 +8,7 @@ A benchmark design audit and prospective study of language model advice
 
 ## Abstract
 
-A recommendation to verify conflicting records can sound responsible even when both records support the same action. We ask how a benchmark can distinguish recognition of a discrepancy from reasoning about its consequences. Across 39 fictional startup case families, a relative-gap rule classified 58 of 78 numerical examples correctly. Crossing two observation pairs with two policies per family made every observation-only rule exactly 50% accurate on complete blocks. Yet a rule that checked only whether a change pointed toward the threshold classified 154 of 156 cells correctly. Reversing the observations reduced that count to 78. Only 76 cells were correct in both orders. We derive bounds on how selective omissions erode the balance guarantee and propose reporting correctness under both orders alongside full-block success. We then specify a prospective comparison of three prompts across 117 packets. The design audit concerns arithmetic controls. Whether structured prompting improves language model advice remains untested.
+Two records can disagree without changing what a startup should do. We examine whether an evaluation of language model advice can distinguish this situation from a conflict that warrants verification. Across 39 fictional case families, a rule using only relative discrepancy classified 58 of 78 examples correctly. Balancing observations across policies removed the advantage of this rule. A second rule, based on the direction of the change, still classified 154 of 156 cells correctly in their original order but only 78 in reverse. We introduce a complementary test that holds both observations and the threshold fixed while varying whether equality qualifies. On 624 matched pairs, both the direction and distance rules failed to classify both members of even one pair. We show why a correct prediction of disagreement can coexist with two incorrect eligibility decisions and propose scoring those decisions separately. We also derive bounds under selective omissions and specify a prospective three-prompt comparison across 117 packets. These results establish properties of the diagnostic design. The effect of prompting on model advice remains an open empirical question.
 
 Keywords — decision support, entrepreneurship, evidence fidelity, contrast sets, benchmark validity
 
@@ -22,9 +22,9 @@ This distinction matters because the value of AI advice can vary across business
 
 ## Research questions and design
 
-The design audit asks which shortcuts survive controlled changes in observations and policies. In the prospective study, the primary question asks whether a structured prompt increases the evidence fidelity of a recommendation relative to a concise instruction to rely on supplied evidence. A secondary question asks whether the advice responds appropriately when records disagree. An answer can cite every source correctly and still propose an infeasible action. We therefore separate the two outcomes.
+Which shortcuts survive controlled changes in records and policies? The prospective study asks whether structured prompting improves evidence fidelity relative to a concise instruction to use only supplied evidence. A secondary question asks whether the advice responds appropriately when records disagree. An answer can cite every source correctly and still propose an infeasible action. We therefore separate the two outcomes.
 
-Research on heuristics in language understanding shows why high accuracy can coexist with a weak decision rule (McCoy et al., 2019). Contrast sets examine local changes around examples (Gardner et al., 2020), while behavioral tests specify how predictions should respond to controlled edits (Ribeiro et al., 2020). We apply both ideas to a distinction between detecting a numerical discrepancy and establishing its relevance to a business policy.
+Research on heuristics in language understanding shows why high accuracy can coexist with a weak decision rule (McCoy et al., 2019). Contrast sets examine local changes around examples (Gardner et al., 2020), while behavioral tests specify how predictions should respond to controlled edits (Ribeiro et al., 2020). EQUATE tests quantitative reasoning in language inference (Ravichander et al., 2019). We extend this line of inquiry to the action implied by each record.
 
 Patel et al. (2021) found that models could solve some word problems with parts of the input withheld. Pezeshkpour and Hruschka (2024) examined how option order affects multiple-choice answers. Here we change the order of two equally authoritative observations while keeping the policy fixed. The correct classification is invariant even when a directional heuristic changes its answer.
 
@@ -113,6 +113,54 @@ These checks can refute a specific shortcut explanation when a system passes the
 
 ---
 
+## When equality changes the decision
+
+An order of 100 units qualifies for a discount that requires at least 100 units. It fails a rule requiring more than 100. If the second record says 120, the two records agree about eligibility under the first rule and disagree under the second. The quantities, their order and their distances to the threshold are identical. The only change is whether the policy includes equality.
+
+### Matched comparisons at the boundary
+
+For each family, we retained the two numerical observation pairs from the crossed design. We presented each pair in both orders and set the threshold to each observed value in turn. At each threshold we evaluated four policies. The table illustrates one ordered pair at its lower endpoint. Yes indicates that a record meets the stated criterion.
+
+| Criterion | 100 units and 120 units | Eligibility differs |
+| --- | --- | --- |
+| More than 100 | No  /  Yes | Yes |
+| At least 100 | Yes  /  Yes | No |
+| Fewer than 100 | No  /  No | No |
+| At most 100 | Yes  /  No | Yes |
+
+We matched strict and inclusive versions of each inequality. Exactly one record equals the threshold, so its eligibility reverses between versions. The other record retains its status. Each family therefore contributes 16 matched pairs, or 32 presentations. The 39 families yield 624 pairs and 1,248 presentations. These are repeated transformations of the same source quantities. They do not increase the number of independent families.
+
+### What the design guarantees
+
+Any fixed predictor that ignores the inclusion of equality makes the same prediction twice within a matched pair. Because the two correct labels are opposite, it gets exactly one right. If the predictor ignores the entire comparator, its predicted pair of eligibility decisions is also constant across the four policies. All four possible eligibility combinations occur once, so it gets exactly one of four combinations right. Both guarantees require complete, equally weighted comparisons.
+
+---
+
+## Testing the action behind the classification
+
+We scored the two original shortcuts and a third rule that predicts a crossing whenever the policy includes equality. This last rule changes its answer on every matched pair. It tests whether simply reacting to the wording is sufficient. The exact policy implementation supplies a positive software control.
+
+| Rule | Correct out of 1248 | Both correct out of 624 |
+| --- | --- | --- |
+| Direction | 624 | 0 |
+| Distance | 624 | 0 |
+| Inclusive wording alone | 624 | 312 |
+| Exact policy comparison | 1248 | 624 |
+
+All three shortcuts achieved 50% accuracy on individual presentations. The wording rule got both members correct on half of the pairs and both wrong on the remainder. Neither numerical shortcut changed its answer within a pair. No shortcut answered all 32 presentations correctly for any family. These counts are deterministic consequences of the construction. They do not warrant a significance test against chance.
+
+### A failure that crossing accuracy misses
+
+Consider a system that assigns the opposite of the correct eligibility status to each record. Whenever the records originally agreed they still agree after both statuses are inverted. Whenever they differed they still differ. This system classifies every crossing correctly while giving the wrong decision for each record. An automated test reproduces that counterexample.
+
+For a future evaluation, we propose recording two eligibility judgments in record order, then deriving disagreement from whether those judgments differ. Report exact accuracy on the ordered pair of judgments, crossing accuracy, both members correct and all presentations correct within a family. Keep unanswered items in planned denominators and report their count separately. An abstention supplies no evidence of a correct answer.
+
+### Scope of the test
+
+A solver can exploit the fact that every threshold equals one of the records. Retain ordinary cases away from equality and assess the justification for any action. The boundary test is a separate arithmetic diagnostic. It does not establish that the model can extract a business rule from prose or decide when waiting is worthwhile.
+
+---
+
 ## How missing cells weaken the guarantee
 
 A fixed rule that sees only the observation pair gets exactly 78 of 156 crossed cells right. Removing a complete four-cell family preserves the 50% rate on the remaining complete blocks. Selective removal within families can raise or lower the observed accuracy without changing any prediction.
@@ -198,7 +246,7 @@ Before new reviewer work, the responsible institution must determine the applica
 
 ## Discussion
 
-A numerical discrepancy can draw attention to the right cases for the wrong reason. Balancing its magnitude removes one cue. The direction test then uncovers a different dependence on how records are presented. This sequence suggests that a benchmark should state which information each diagnostic rule receives and demonstrate which transformations leave its answer unchanged.
+A numerical discrepancy can draw attention to the right cases for the wrong reason. Balancing its magnitude removes one cue. The direction test then uncovers a different dependence on how records are presented. At a policy boundary, the correct response must remain stable under record reversal but change when the rule switches between strict and inclusive forms. These two properties separate sensitivity to a relevant instruction from sensitivity to presentation order.
 
 A useful operational distinction is whether waiting for verification could change a feasible recommendation. When the action is robust, a decision maker might proceed and reconcile records in parallel. When the choice changes, a useful answer identifies a timely check and a fallback. The proposed scoring process assesses feasibility separately from the quality of evidence citations.
 
@@ -208,11 +256,11 @@ The diagnostic uses coordinator-supplied thresholds and extracts the relevant qu
 
 ### Conclusion
 
-For these arithmetic blocks, balanced observation pairs rule out an advantage from gap size alone. Record reversal exposes a direction heuristic that appears almost perfect in the original order. The proposed model study must still determine whether prompt structure changes the quality of recommendations. A gain in evidence fidelity would not by itself establish business value.
+For these arithmetic blocks, balanced observation pairs rule out an advantage from gap size alone. Record reversal exposes a direction heuristic that appears almost perfect in the original order. Boundary tests expose whether the rule treats equality correctly. The proposed model study must still determine whether prompt structure changes the quality of recommendations. A gain in evidence fidelity would not by itself establish business value.
 
 ### Reproducibility
 
-The repository includes crossed_controls.py, audit_control_order.py and synthetic tests. The public illustration reproduces the mechanism without exposing private quantities. Replaying the exact 39-family audit requires authorized access to the private control inputs. The planning simulation and aggregate output are available in research-pack/cluster-planning.mjs and research-pack/results/cluster-planning.json.
+The repository includes crossed_controls.py, audit_control_order.py, boundary_controls.py and synthetic tests. The public illustration reproduces the mechanism without exposing private quantities. Replaying the exact 39-family audit requires authorized access to the private control inputs. The planning simulation and aggregate output are available in research-pack/cluster-planning.mjs and research-pack/results/cluster-planning.json.
 
 ---
 
@@ -237,5 +285,7 @@ Otis, N. G., Clarke, R., Delecourt, S., Holtz, D., and Koning, R. (2026). The un
 Patel, A., Bhattamishra, S., and Goyal, N. (2021). Are NLP models really able to solve simple math word problems? NAACL. https://doi.org/10.18653/v1/2021.naacl-main.168
 
 Pezeshkpour, P., and Hruschka, E. (2024). Large language models sensitivity to the order of options in multiple-choice questions. Findings of NAACL. https://doi.org/10.18653/v1/2024.findings-naacl.130
+
+Ravichander, A., Naik, A., Rose, C., and Hovy, E. (2019). EQUATE: A benchmark evaluation framework for quantitative reasoning in natural language inference. CoNLL. https://doi.org/10.18653/v1/K19-1033
 
 Ribeiro, M. T., Wu, T., Guestrin, C., and Singh, S. (2020). Beyond accuracy: Behavioral testing of NLP models with CheckList. ACL. https://doi.org/10.18653/v1/2020.acl-main.442

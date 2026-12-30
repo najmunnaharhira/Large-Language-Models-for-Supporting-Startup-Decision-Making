@@ -49,3 +49,11 @@ Report forward and reverse correct counts, correct in both orders, prediction ch
 For a fixed observation-only classifier, n/2 of n equally weighted cells are correct. With m omitted, retaining all possible correct classifications gives the upper accuracy bound min(n/2,n-m)/(n-m). Retaining as many errors as possible gives the lower bound max(0,n/2-m)/(n-m). These are worst-case bounds. The separate expected count of complete blocks assumes uniform loss without replacement. Never use the loss model to fill missing human scores.
 
 The planning simulation in the paper uses the first three scenarios in research-pack/results/cluster-planning.json. Run `node research-pack/cluster-planning.mjs` to regenerate all six scenarios.
+
+## Test whether equality changes the decision
+
+Run `python -B boundary_controls.py` for a synthetic illustration or `python -B boundary_controls.py --private-key PRIVATE/crossed-control-key.json` inside an authorized workspace. Keep the key and generated cases private. This exploratory arithmetic diagnostic is separate from the proposed 117 packets and requires review before any extension.
+
+For each of two observation pairs, use both orders and each endpoint as a threshold. At each endpoint compare strict and inclusive policies in both directions. This yields 16 matched contrasts per family. The 624 contrasts in the private audit reuse 39 families. Each direction-only or distance-only rule scored 624/1,248 individually and 0/624 on both members. A rule that predicts disagreement whenever equality is included scored 312/624 on both members. These are software controls.
+
+Use `score_actions` with ordered binary decisions aligned to generated presentations. Inverting both decisions preserves disagreement while making both decisions wrong. Report exact ordered decisions alongside disagreement and missingness. A fixed comparator-blind decision vector gets one of four policies right on a complete equally weighted set. These guarantees depend on retaining the matched sets. Since every threshold is an endpoint, also retain ordinary off-boundary cases to detect reliance on equality alone.
