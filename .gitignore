@@ -40,6 +40,10 @@ __pycache__/
 **/attempts/
 **/reviewer-returns/
 **/coordinator-pair-check.csv
+**/threshold-audit.csv
+**/unissued-same-side-controls.csv
+**/numeric-cue-draft.json
+**/private-control-audit/
 **/case-review.csv
 **/Case_Review_Form.xlsx
 **/independent-solutions.csv

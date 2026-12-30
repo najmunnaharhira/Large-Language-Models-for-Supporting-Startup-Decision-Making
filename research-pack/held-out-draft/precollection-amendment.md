@@ -21,6 +21,8 @@ Use the coordinator CSV schema in `check_pair_review.FIELDS`. The command below 
 python -B check_pair_review.py BANK/run-list.csv ISSUED ORIGINAL_RETURN.csv pair-review.csv
 ```
 
+For any separately proposed controls, check [numeric cues](../numeric-cues.md) and preserve the original study design until an amendment is reviewed.
+
 ## Runtime and analysis
 
 - Proposed configuration uses Qwen2.5-1.5B Instruct on CPU with the Qwen chat template, fresh 4096-token context, temperature 0, seed 42, one repeat and 1400 generated tokens per response. Disable retrieval and external tools. Record the actual model digest, dependency lock, backend build, system prompt, worker, template and input hashes. Verify context capacity for every rendered input, inspect tokenizer warnings and test stopping with non-study prompts. Repeat the [tokenizer checks](tokenizer-verification.md) on the final frozen version. A dry run supplies no outcome data.
