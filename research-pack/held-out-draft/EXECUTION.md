@@ -8,6 +8,8 @@ Check [ethics and data handling](ethics-and-data-handling.md) before further rev
 
 > The historical approval packet lists an earlier 768-token cap and runtime status. The [current proposal](precollection-amendment.md) uses 1400 tokens, pending final approval.
 
+For the secondary paired comparison, review the proposed [joint success sensitivity by decision type](../joint-type-sensitivity.md) before freeze.
+
 ## Finalize the protocol
 
 - Preserve both initial ratings for agreement. The staged workflow includes operator verification, so its observed variability has limited relevance to the single-turn comparison. Record the smallest meaningful improvement, plausible variability, missingness, power simulation and the resulting case count using the [analysis plan](../13_HELD_OUT_ANALYSIS_PLAN.md).
