@@ -5,6 +5,14 @@ __pycache__/
 # Study outputs and coordinator-only artifacts. Keep studies outside Git.
 /runs/
 /private-*/
+**/ethics-private*/
+**/signed-consent*/
+**/reviewer-contacts*/
+**/withdrawal-log.*
+**/reviewer-information.md
+**/routing-enquiries.md
+**/application-brief.md
+**/chronology.csv
 /Recovered-V3/
 /reviewer-returns/
 **/private-assignments.csv

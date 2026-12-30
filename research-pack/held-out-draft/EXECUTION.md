@@ -4,6 +4,10 @@ The two staged-pilot returns are documented in the [review record](../results/20
 
 Review the [proposed V3 amendment](precollection-amendment.md) before independent review or collection.
 
+Check [ethics and data handling](ethics-and-data-handling.md) before further reviewer contact or data collection.
+
+> The historical approval packet lists an earlier 768-token cap and runtime status. The [current proposal](precollection-amendment.md) uses 1400 tokens, pending final approval.
+
 ## Finalize the protocol
 
 - Preserve both initial ratings for agreement. The staged workflow includes operator verification, so its observed variability has limited relevance to the single-turn comparison. Record the smallest meaningful improvement, plausible variability, missingness, power simulation and the resulting case count using the [analysis plan](../13_HELD_OUT_ANALYSIS_PLAN.md).
