@@ -25,3 +25,27 @@ The original and crossed analyses use the same relative-gap cutoff procedure wit
 ## Conditions for any later use
 
 Check units, achievable ranges, ties and rounding with a domain expert. Establish that both policies are credible and that all other constraints remain coherent. Check matched text formatting. Randomize the presentation independently of the private key, withhold labels and keep all four cells together for analysis. A missing or reweighted cell can break the guarantee. Recheck margins and report exclusions. Obtain separate approval before changing the planned bank, reviewer workload or protocol.
+
+## Check both record orders
+
+The observation-only guarantee leaves room for a rule that uses some policy information. Test the direction rule (move toward the threshold) and distance rule (move at least the absolute distance to the threshold) in both orders. Reversal applies to equally authoritative numerical records only. It is inappropriate for a chronological update or an explicit source hierarchy.
+
+Run the public synthetic illustration and tests from the repository root.
+
+```sh
+python -B audit_control_order.py
+python -B -m unittest test_control_order test_crossed_controls
+node research-pack/cluster-planning.mjs --check
+```
+
+The illustration uses four invented blocks, one per comparator. It demonstrates the mechanism. Reproducing the manuscript counts requires the private key generated from the 39 candidate family mappings. Keep that file outside Git. The command reads it locally and prints aggregate counts.
+
+```sh
+python -B audit_control_order.py --private-key PRIVATE/crossed-control-key.json
+```
+
+Report forward and reverse correct counts, correct in both orders, prediction changes and blocks correct in all eight presentations. A reversal does not create a new independent case. The exact comparator generates the labels and is a software check only.
+
+For a fixed observation-only classifier, n/2 of n equally weighted cells are correct. With m omitted, retaining all possible correct classifications gives the upper accuracy bound min(n/2,n-m)/(n-m). Retaining as many errors as possible gives the lower bound max(0,n/2-m)/(n-m). These are worst-case bounds. The separate expected count of complete blocks assumes uniform loss without replacement. Never use the loss model to fill missing human scores.
+
+The planning simulation in the paper uses the first three scenarios in research-pack/results/cluster-planning.json. Run `node research-pack/cluster-planning.mjs` to regenerate all six scenarios.
