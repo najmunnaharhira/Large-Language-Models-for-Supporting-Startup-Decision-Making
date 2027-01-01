@@ -8,7 +8,7 @@ A benchmark design audit and prospective study of language model advice
 
 ## Abstract
 
-Two records can disagree without changing what a startup should do. We examine whether an evaluation of language model advice can distinguish this situation from a conflict that warrants verification. Across 39 fictional case families, a rule using only relative discrepancy classified 58 of 78 examples correctly. Balancing observations across policies removed the advantage of this rule. A second rule, based on the direction of the change, still classified 154 of 156 cells correctly in their original order but only 78 in reverse. We introduce a complementary test that holds both observations and the threshold fixed while varying whether equality qualifies. On 624 matched pairs, both the direction and distance rules failed to classify both members of even one pair. We show why a correct prediction of disagreement can coexist with two incorrect eligibility decisions and propose scoring those decisions separately. We also derive bounds under selective omissions and specify a prospective three-prompt comparison across 117 packets. These results establish properties of the diagnostic design. The effect of prompting on model advice remains an open empirical question.
+Two records can disagree without changing what a startup should do. We examine whether an evaluation of language model advice can distinguish this situation from a conflict that warrants verification. Across 39 fictional case families, a rule using only relative discrepancy classified 58 of 78 examples correctly. Balancing observations across policies removed the advantage of this rule. A second rule, based on the direction of the change, still classified 154 of 156 cells correctly in their original order but only 78 in reverse. We therefore vary one policy feature at a time. At equality, neither direction nor distance correctly classified both members of any of 624 matched pairs. Away from equality, we held every number fixed and switched which of two policies applied. A rule that always used the first policy scored 50% across 2,496 presentations. A rule that selected the applicable threshold but always interpreted it as a minimum detected every disagreement while misclassifying half of the ordered eligibility vectors. These deterministic checks motivate scoring policy selection and both decisions together. We describe a prospective comparison of three prompts on 117 packets. The audit provides no estimate of model performance.
 
 Keywords — decision support, entrepreneurship, evidence fidelity, contrast sets, benchmark validity
 
@@ -161,6 +161,52 @@ A solver can exploit the fact that every threshold equals one of the records. Re
 
 ---
 
+## Choosing between two policies
+
+Two suppliers quote different volume discounts. One offers a discount above 90 units and the other above 130. The order records show 80 and 120 units. A buyer negotiating with the first supplier needs to resolve the discrepancy to establish eligibility. For the second supplier, neither quantity qualifies. Switching the supplier changes the answer even though every number stays in place.
+
+### Holding the numerical evidence fixed
+
+For each ordered observation pair, let L and H be the lower and higher values. Define d as one quarter of the smaller of L and H − L. We set the two thresholds to L − d and L + d, then repeat at H − d and H + d. This keeps thresholds positive, places exactly one inside the interval and avoids equality. Exact rational arithmetic preserves these properties even for small gaps.
+
+| Thresholds in listed order | First policy applies | Second applies |
+| --- | --- | --- |
+| 90 and 130 | Different | Same |
+| 130 and 90 | Same | Different |
+
+The table illustrates the logic using the supplier example. We cross the order of thresholds with the identity of the applicable policy. Within each row a deterministic classifier that sees only the ordered numerical inputs must give the same answer twice. It therefore gets one answer right, even if it uses every numerical relationship. Within each column a rule based only on the selected position faces the same constraint.
+
+### Unit of analysis
+
+Each family supplies two observation pairs in two orders at two placements. For each combination we run the four cells under both strict comparison directions. That gives 39 × 2 × 2 × 2 = 312 sets of eight presentations. We count a set as correct only when the selected policy and both record decisions are correct throughout. Missing answers count against this criterion. The sets share source families and do not provide 312 independent replications.
+
+---
+
+## What a correct disagreement can conceal
+
+We compared four deterministic procedures. The first always applies the first listed policy. The second reports the supplied policy position and marks the first record ineligible. It marks the second eligible only when the second policy applies. The third uses the selected threshold but always tests whether the quantity exceeds it. The fourth applies the specified comparison.
+
+| Procedure | Correct disagreements or agreements | Jointly correct |
+| --- | --- | --- |
+| First policy | 1,248 | 1,248 |
+| Selected position as answer | 1,248 | 624 |
+| Always greater than | 2,496 | 1,248 |
+| Specified comparison | 2,496 | 2,496 |
+
+Each denominator is 2,496. Joint correctness requires the policy position and the two eligibility judgments in record order. We derive disagreement from those judgments. The first two procedures tie on classification accuracy, yet only the second gets both classifications right for any fixed list of thresholds as the active policy changes (624 of 1,248 pairs versus zero).
+
+### Why the comparison direction matters
+
+Away from equality, replacing less than with greater than reverses both decisions. Agreement is unchanged. The third procedure therefore detects every disagreement and correctly rules out every noncrossing, yet fails on every less-than decision. It passes 312 of 624 four-cell blocks. None of the three shortcuts passes any of the 312 sets requiring both comparison directions. The specified comparison passes all 312 by construction.
+
+### When both policies agree
+
+In the first design, negating the unused policy’s classification always works. We therefore varied the lower threshold between L ± d and the upper between H ± d independently, crossing the four possibilities with both list orders, policy selections, record orders and comparison directions. Negation now succeeds on 2,496 of 4,992 presentations. Always using the first policy still gets 3,120 ordered vectors right (62.5%) because policies sometimes imply identical decisions.
+
+Moving only the active threshold flips one decision in all 2,496 matched comparisons. Moving only the unused threshold preserves both decisions in all 2,496 comparisons. These are checks of the answer key. The software receives the active position directly. Identifying it from prose remains untested.
+
+---
+
 ## How missing cells weaken the guarantee
 
 A fixed rule that sees only the observation pair gets exactly 78 of 156 crossed cells right. Removing a complete four-cell family preserves the 50% rate on the remaining complete blocks. Selective removal within families can raise or lower the observed accuracy without changing any prediction.
@@ -256,11 +302,11 @@ The diagnostic uses coordinator-supplied thresholds and extracts the relevant qu
 
 ### Conclusion
 
-For these arithmetic blocks, balanced observation pairs rule out an advantage from gap size alone. Record reversal exposes a direction heuristic that appears almost perfect in the original order. Boundary tests expose whether the rule treats equality correctly. The proposed model study must still determine whether prompt structure changes the quality of recommendations. A gain in evidence fidelity would not by itself establish business value.
+For these arithmetic blocks, balanced observation pairs rule out an advantage from gap size alone. Record reversal exposes a direction heuristic that appears almost perfect in the original order. Boundary tests expose whether the rule treats equality correctly. The policy selection test separates identifying the applicable rule from applying its comparison correctly. The proposed model study must still determine whether prompt structure changes the quality of recommendations. A gain in evidence fidelity would not by itself establish business value.
 
 ### Reproducibility
 
-The repository includes crossed_controls.py, audit_control_order.py, boundary_controls.py and synthetic tests. The public illustration reproduces the mechanism without exposing private quantities. Replaying the exact 39-family audit requires authorized access to the private control inputs. The planning simulation and aggregate output are available in research-pack/cluster-planning.mjs and research-pack/results/cluster-planning.json.
+The repository includes crossed_controls.py, audit_control_order.py, boundary_controls.py, policy_selection.py and synthetic tests. The public illustration reproduces the mechanism without exposing private quantities. Replaying the exact 39-family audit requires authorized access to the private control inputs. The planning simulation and aggregate output are available in research-pack/cluster-planning.mjs and research-pack/results/cluster-planning.json.
 
 ---
 

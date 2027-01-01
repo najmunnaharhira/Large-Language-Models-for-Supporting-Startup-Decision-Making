@@ -12,7 +12,7 @@ MODULES = (
     "test_missing_sensitivity", "test_rating_release", "test_research_quality",
     "test_review_returns", "test_reviewer_sensitivity", "test_study_lineage",
     "test_ordinal_thresholds", "test_pair_review", "test_qwen_control", "test_reconcile_review", "test_staged_research",
-    "test_joint_types", "test_rating_batches", "test_numeric_cues", "test_crossed_controls", "test_control_order", "test_boundary_controls",
+    "test_joint_types", "test_rating_batches", "test_numeric_cues", "test_crossed_controls", "test_control_order", "test_boundary_controls", "test_policy_selection",
 )
 
 
