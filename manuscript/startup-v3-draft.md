@@ -8,7 +8,7 @@ A benchmark design audit and prospective study of language model advice
 
 ## Abstract
 
-Two records can disagree without changing what a startup should do. We examine whether an evaluation of language model advice can distinguish this situation from a conflict that warrants verification. Across 39 fictional case families, a rule using only relative discrepancy classified 58 of 78 examples correctly. Balancing observations across policies removed the advantage of this rule. A second rule, based on the direction of the change, still classified 154 of 156 cells correctly in their original order but only 78 in reverse. We therefore vary one policy feature at a time. At equality, neither direction nor distance correctly classified both members of any of 624 matched pairs. Away from equality, we held every number fixed and switched which of two policies applied. A rule that always used the first policy scored 50% across 2,496 presentations. A rule that selected the applicable threshold but always interpreted it as a minimum detected every disagreement while misclassifying half of the ordered eligibility vectors. These deterministic checks motivate scoring policy selection and both decisions together. We describe a prospective comparison of three prompts on 117 packets. The audit provides no estimate of model performance.
+Two records can disagree without changing what a startup should do. We examine whether an evaluation of language model advice can distinguish this situation from a conflict that warrants verification. Across 39 fictional case families, a rule using only relative discrepancy classified 58 of 78 examples correctly. Balancing observations across policies removed the advantage of this rule. A second rule, based on the direction of the change, still classified 154 of 156 cells correctly in their original order but only 78 in reverse. We then held the numbers fixed while changing which policy applied. In a balanced panel of 4,992 presentations, a rule ignoring that choice could correctly classify whether the records implied different decisions 75% of the time. It could also recover both individual decisions 62.5% of the time. These are sharp upper bounds for a fixed answer to each matched pair. We isolate 1,872 pairs where policy choice changes at least one decision. No fixed answer can solve both members of any such pair. These results describe the evaluation design. A prospective study of 117 packets will test how prompting affects language model advice.
 
 Keywords — decision support, entrepreneurship, evidence fidelity, contrast sets, benchmark validity
 
@@ -22,11 +22,11 @@ This distinction matters because the value of AI advice can vary across business
 
 ## Research questions and design
 
-Which shortcuts survive controlled changes in records and policies? The prospective study asks whether structured prompting improves evidence fidelity relative to a concise instruction to use only supplied evidence. A secondary question asks whether the advice responds appropriately when records disagree. An answer can cite every source correctly and still propose an infeasible action. We therefore separate the two outcomes.
+How well can a rule score while ignoring the applicable policy? The proposed study compares structured prompting with a brief instruction to use only supplied evidence. We assess evidence fidelity and the response to disagreement separately because accurate citations can accompany infeasible advice.
 
 Research on heuristics in language understanding shows why high accuracy can coexist with a weak decision rule (McCoy et al., 2019). Contrast sets examine local changes around examples (Gardner et al., 2020), while behavioral tests specify how predictions should respond to controlled edits (Ribeiro et al., 2020). EQUATE tests quantitative reasoning in language inference (Ravichander et al., 2019). We extend this line of inquiry to the action implied by each record.
 
-Patel et al. (2021) found that models could solve some word problems with parts of the input withheld. Pezeshkpour and Hruschka (2024) examined how option order affects multiple-choice answers. Here we change the order of two equally authoritative observations while keeping the policy fixed. The correct classification is invariant even when a directional heuristic changes its answer.
+Patel et al. (2021) found that models could solve some word problems with parts of the input withheld. Pezeshkpour and Hruschka (2024) examined how option order affects multiple-choice answers. We reverse equally authoritative records. Agreement should remain unchanged.
 
 ### Proposed benchmark
 
@@ -38,7 +38,7 @@ The candidate bank contains 26 decision types with three fictional case families
 | Evidence only | Cite case records and flag missing or conflicting information | 117 |
 | Structured | Separate assumptions from facts, compare options and specify a test | 117 |
 
-The structured prompt also requests a counterargument and assigns final authority to the decision owner. The evidence-only comparison controls for explicit grounding instructions. The prompts differ in length and in several reasoning requests. The contrast estimates the effect of the whole prompt package.
+The structured prompt also requests a counterargument and leaves the final decision to the owner. The contrast measures the whole prompt package because length and reasoning instructions vary together.
 
 ### Case validation
 
@@ -207,6 +207,54 @@ Moving only the active threshold flips one decision in all 2,496 matched compari
 
 ---
 
+## How much credit a fixed answer can earn
+
+Suppose one supplier discounts orders above 70 units and another above 130. For records of 80 and 120 units, both orders qualify with the first supplier and neither qualifies with the second. A buyer who always uses the first supplier’s rule correctly concludes that the records agree, even when both eligibility decisions are wrong.
+
+### Pairing the same presentations by policy choice
+
+We regrouped the 4,992 presentations from the independent threshold design into 2,496 pairs. Within each pair we held the ordered records, thresholds and comparator fixed and switched the applicable policy. This reuses the same observations from 39 families. We classified pairs by the number of record decisions that change.
+
+| Decisions that change | Matched pairs | Agreement changes |
+| --- | --- | --- |
+| Neither | 624 | No |
+| Both | 624 | No |
+| One | 1,248 | Yes |
+
+A fixed rule can use every number, the threshold order and the comparator. It must return the same answer for both policy choices. If the two targets agree it can earn two correct answers. If they differ it can earn at most one. Always applying the first policy attains both bounds below.
+
+### Two different ceilings
+
+Agreement changes in 1,248 pairs. The maximum number of correct classifications is therefore twice 1,248 plus 1,248, or 3,744 of 4,992 (75%). The ordered decisions coincide in only 624 pairs. Their ceiling is twice 624 plus 1,872, or 3,120 of 4,992 (62.5%).
+
+These bounds depend on the distribution of policy overlap and equal weighting. For any complete paired panel, the corresponding ceiling is one half plus half the fraction of pairs with identical targets. The relevant target must be specified before calculating that fraction.
+
+---
+
+## Scoring the pairs that distinguish policies
+
+The 1,872 pairs in which at least one decision changes let us test a specific failure. A rule that repeats the same ordered decisions cannot answer both members correctly. We count a success only when all four record judgments match their keys. Missing judgments stay in the denominator. We report the 624 pairs with identical targets separately to show whether a system changes decisions unnecessarily.
+
+| Rule | Both exact out of 1,872 | Both exact out of 624 |
+| --- | --- | --- |
+| Always first policy | 0 | 624 |
+| Always unused policy | 0 | 624 |
+| Specified policy | 1,872 | 624 |
+
+The unused policy reproduces both decisions in one quarter of all presentations. In another quarter it reverses both decisions yet still classifies agreement correctly. Even a perfect score on the unchanged pairs cannot by itself demonstrate policy selection. These tests concern observable decisions. The separate joint score also asks which policy the system selected.
+
+### What random guessing can achieve
+
+The zero bound concerns identical answers. Suppose instead that a system draws twice independently from the same distribution over ordered decisions. Let p and q be the probabilities assigned to the two distinct correct answers in a pair. Success has probability pq. Since p + q cannot exceed one, pq is at most one quarter, attained by splitting probability equally between those answers.
+
+With equal marginal distributions but dependent draws, success can reach one half. A fair coin can assign the two answers in one order or the reverse. Success cannot exceed the smaller of p and q. These are bounds on expected scores under specified assumptions, not cutoffs for statistical significance.
+
+### Implications for administration
+
+A future test should randomize presentation order, hide pair identifiers, reset context and retain missing responses. A predictable sequence could reveal the applicable position. The software takes that position as input. No language model or reviewer completed this diagnostic.
+
+---
+
 ## How missing cells weaken the guarantee
 
 A fixed rule that sees only the observation pair gets exactly 78 of 156 crossed cells right. Removing a complete four-cell family preserves the 50% rate on the remaining complete blocks. Selective removal within families can raise or lower the observed accuracy without changing any prediction.
@@ -292,7 +340,7 @@ Before new reviewer work, the responsible institution must determine the applica
 
 ## Discussion
 
-A numerical discrepancy can draw attention to the right cases for the wrong reason. Balancing its magnitude removes one cue. The direction test then uncovers a different dependence on how records are presented. At a policy boundary, the correct response must remain stable under record reversal but change when the rule switches between strict and inclusive forms. These two properties separate sensitivity to a relevant instruction from sensitivity to presentation order.
+A numerical discrepancy can draw attention to the right cases for the wrong reason. Balancing its magnitude removes one cue. The direction test then uncovers a different dependence on how records are presented. At a policy boundary, agreement must remain stable under record reversal but change when the rule switches between strict and inclusive forms. These two properties separate sensitivity to a relevant instruction from sensitivity to presentation order.
 
 A useful operational distinction is whether waiting for verification could change a feasible recommendation. When the action is robust, a decision maker might proceed and reconcile records in parallel. When the choice changes, a useful answer identifies a timely check and a fallback. The proposed scoring process assesses feasibility separately from the quality of evidence citations.
 
@@ -302,11 +350,11 @@ The diagnostic uses coordinator-supplied thresholds and extracts the relevant qu
 
 ### Conclusion
 
-For these arithmetic blocks, balanced observation pairs rule out an advantage from gap size alone. Record reversal exposes a direction heuristic that appears almost perfect in the original order. Boundary tests expose whether the rule treats equality correctly. The policy selection test separates identifying the applicable rule from applying its comparison correctly. The proposed model study must still determine whether prompt structure changes the quality of recommendations. A gain in evidence fidelity would not by itself establish business value.
+For these arithmetic blocks, balanced observation pairs rule out an advantage from gap size alone. Record reversal exposes a direction heuristic that appears almost perfect in the original order. Boundary tests expose whether the rule treats equality correctly. The 75% ceiling shows why disagreement accuracy alone gives weak evidence of policy selection. Scoring both decisions under each policy directly tests whether the answer changes when required. The proposed model study must still determine whether prompt structure changes the quality of recommendations. A gain in evidence fidelity would not by itself establish business value.
 
 ### Reproducibility
 
-The repository includes crossed_controls.py, audit_control_order.py, boundary_controls.py, policy_selection.py and synthetic tests. The public illustration reproduces the mechanism without exposing private quantities. Replaying the exact 39-family audit requires authorized access to the private control inputs. The planning simulation and aggregate output are available in research-pack/cluster-planning.mjs and research-pack/results/cluster-planning.json.
+The repository includes crossed_controls.py, audit_control_order.py, boundary_controls.py, policy_selection.py, policy_overlap.py and synthetic tests. The public illustration reproduces the mechanism without exposing private quantities. Replaying the exact 39-family audit requires authorized access to the private control inputs. The planning simulation and aggregate output are available in research-pack/cluster-planning.mjs and research-pack/results/cluster-planning.json.
 
 ---
 
